@@ -22,7 +22,10 @@ export class Repository {
 
   items = {
     all: () => this.database.knowledgeItems.toArray(),
-    byDomain: (domainId: string) => this.database.knowledgeItems.where('domainId').equals(domainId).sortBy('order'),
+    byDomain: (domainId: string | null) => domainId === null
+      ? this.database.knowledgeItems.filter((item) => item.domainId === null).sortBy('order')
+      : this.database.knowledgeItems.where('domainId').equals(domainId).sortBy('order'),
+    unclassified: () => this.database.knowledgeItems.filter((item) => item.domainId === null).sortBy('updatedAt'),
     get: (id: string) => this.database.knowledgeItems.get(id),
     put: (value: KnowledgeItem) => this.database.knowledgeItems.put(value),
     delete: (id: string) => this.database.knowledgeItems.delete(id),

@@ -432,6 +432,23 @@ legend { font-size: 12px; color: #60635d; margin-bottom: 8px; }
 .sheet-topline > span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .sheet-topline b { color: var(--ink); font-weight: 600; }
 .empty-section-action { align-self: flex-start; border: 0; background: transparent; color: var(--green); padding: 0; font-size: 12px; cursor: pointer; }
+.inbox-header { display: flex; align-items: center; gap: 18px; padding-bottom: 26px; margin-bottom: 28px; border-bottom: 1px solid var(--line); }
+.inbox-header > span { display: grid; place-items: center; width: 54px; height: 54px; border-radius: 16px; background: #e7ebe6; color: var(--green); }
+.inbox-header h1 { margin: 0 0 4px; font-size: 38px; }
+.inbox-header p { margin: 0; color: var(--muted); }
+.inbox-header > strong { margin-left: auto; color: var(--muted); font-weight: 500; }
+.relation-search { grid-column: 1 / -1; }
+.relation-search input, .relation-form > input { width: 100%; }
+.relation-candidates { grid-column: 1 / -1; display: grid; max-height: 210px; overflow-y: auto; border: 1px solid var(--line); border-radius: 12px; background: var(--paper); padding: 6px; }
+.relation-candidates button { display: flex; justify-content: space-between; gap: 12px; padding: 10px 12px; border: 0; border-radius: 8px; background: transparent; text-align: left; cursor: pointer; }
+.relation-candidates button:hover, .relation-candidates button:focus-visible { background: var(--soft-green); }
+.relation-candidates small, .relation-list button small { display: block; color: var(--muted); font-weight: 400; }
+.protection-actions { display: flex; gap: 10px; flex-wrap: wrap; margin-top: 18px; }
+.protection-status { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1px; margin-top: 20px; background: var(--line); border: 1px solid var(--line); }
+.protection-status > div { background: var(--paper); padding: 14px 16px; }
+.protection-status dt { color: var(--muted); font-size: 12px; }
+.protection-status dd { margin: 5px 0 0; }
+.snapshot-list { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 18px; }
 .archive-meta { margin-top: 6px; padding-top: 26px; }
 .archive-meta + .text-button { margin-top: 8px; padding-top: 22px; border-top: 1px solid #dec4c0; width: 100%; }
 .required-mark { display: inline; color: var(--danger); }

@@ -40,7 +40,7 @@ export function HomePage() {
       )}
       </div>
       {domainForm && <DomainForm onClose={() => setDomainForm(false)} onSaved={(domain) => navigate(`/domain/${domain.id}`)} />}
-      {selected && <KnowledgeDetail item={selected} domains={data.domains} items={data.items} supplements={data.supplements.filter((value) => value.knowledgeItemId === selected.id)} links={data.links} onClose={() => setParams({})} />}
+      {selected && selected.domainId !== null && <KnowledgeDetail item={selected} domains={data.domains} items={data.items} supplements={data.supplements.filter((value) => value.knowledgeItemId === selected.id)} links={data.links} onClose={() => setParams({})} />}
     </>
   )
 }

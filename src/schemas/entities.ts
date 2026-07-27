@@ -27,7 +27,7 @@ export const domainSchema = z.object({
 
 export const knowledgeSchema = z.object({
   id,
-  domainId: id,
+  domainId: id.nullable(),
   title: z.string().trim().min(1, '请输入知识点名称').max(80),
   explanation: z.string().trim().max(2000),
   understanding: z.string().trim().max(4000),
@@ -55,13 +55,22 @@ export const linkSchema = z.object({
   createdAt: date,
 })
 
-export const backupSchema = z.object({
-  app: z.literal('zhiyu'),
-  schemaVersion: z.number().int().positive(),
+const backupContentSchema = z.object({
   exportedAt: date,
   profile: profileSchema.nullable(),
   domains: z.array(domainSchema),
   knowledgeItems: z.array(knowledgeSchema),
   supplements: z.array(supplementSchema),
   links: z.array(linkSchema),
+})
+
+export const legacyBackupSchema = backupContentSchema.extend({
+  app: z.literal('zhiyu'),
+  schemaVersion: z.literal(1),
+})
+
+export const backupSchema = backupContentSchema.extend({
+  app: z.literal('sixiang'),
+  schemaVersion: z.literal(2),
+  checksum: z.string().regex(/^[a-f0-9]{64}$/),
 })

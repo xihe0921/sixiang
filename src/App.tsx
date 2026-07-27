@@ -6,6 +6,7 @@ import { OnboardingPage } from './pages/OnboardingPage'
 import { HomePage } from './pages/HomePage'
 import { DomainPage } from './pages/DomainPage'
 import { SettingsPage } from './pages/SettingsPage'
+import { InboxPage } from './pages/InboxPage'
 
 export default function App() {
   const profile = useLiveQuery(async () => (await db.profiles.get('local')) ?? null)
@@ -19,6 +20,7 @@ export default function App() {
             <Route path="/" element={<HomePage />} />
             <Route path="/domain/:domainId" element={<DomainPage />} />
             <Route path="/settings" element={<SettingsPage />} />
+            <Route path="/inbox" element={<InboxPage />} />
             <Route path="*" element={<Navigate to="/" replace />} />
           </Routes>
         </AppShell>

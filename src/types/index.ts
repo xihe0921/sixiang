@@ -23,7 +23,7 @@ export interface Domain {
 
 export interface KnowledgeItem {
   id: string
-  domainId: string
+  domainId: string | null
   title: string
   explanation: string
   understanding: string
@@ -54,15 +54,34 @@ export interface KnowledgeLink {
   createdAt: ISODate
 }
 
-export interface ZhiyuBackup {
-  app: 'zhiyu'
-  schemaVersion: number
+export interface SixiangBackup {
+  app: 'sixiang'
+  schemaVersion: 2
+  checksum: string
   exportedAt: ISODate
   profile: UserProfile | null
   domains: Domain[]
   knowledgeItems: KnowledgeItem[]
   supplements: Supplement[]
   links: KnowledgeLink[]
+}
+
+export type ZhiyuBackup = SixiangBackup
+
+export interface BackupSettings {
+  id: 'backup'
+  directoryHandle?: FileSystemDirectoryHandle
+  lastAutoBackupAt?: ISODate
+  lastAutoBackupError?: string
+  lastSnapshotAt?: ISODate
+}
+
+export interface RecoverySnapshot {
+  id: string
+  createdAt: ISODate
+  reason: 'mutation' | 'before-restore' | 'before-reset'
+  checksum: string
+  payload: SixiangBackup
 }
 
 export interface KnowledgeSnapshot {

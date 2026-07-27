@@ -34,7 +34,7 @@ describe('知识服务', () => {
     await service.createDomain({ name: '经济学', description: '', color: '#B85C48', icon: '◇' })
     const backup = await createBackup(database)
     await database.domains.clear()
-    await restoreBackup(parseBackup(JSON.stringify(backup)), database)
+    await restoreBackup(await parseBackup(JSON.stringify(backup)), database)
     expect(await database.domains.count()).toBe(1)
   })
 
@@ -61,13 +61,44 @@ describe('知识服务', () => {
     expect(links.some((link) => writingIds.has(link.sourceId) !== writingIds.has(link.targetId))).toBe(true)
   })
 
-  it('拒绝引用缺失的备份', () => {
+  it('兼容旧版知语标识并迁移到思享备份格式', async () => {
+    const { database } = await setup()
+    const legacy = await createBackup(database)
+    const raw = JSON.stringify({
+      ...legacy,
+      app: 'zhiyu',
+      schemaVersion: 1,
+      checksum: undefined,
+    })
+    const parsed = await parseBackup(raw)
+    expect(parsed.app).toBe('sixiang')
+    expect(parsed.schemaVersion).toBe(2)
+    expect(parsed.checksum).toMatch(/^[a-f0-9]{64}$/)
+  })
+
+  it('完整备份允许知识暂时不属于领域', async () => {
+    const { database, service } = await setup()
+    await service.saveItem({ domainId: null, title: '待归类理解', explanation: '', understanding: '先记下来', example: '', source: '' })
+    const backup = await createBackup(database)
+    const parsed = await parseBackup(JSON.stringify(backup))
+    expect(parsed.knowledgeItems[0]?.domainId).toBeNull()
+  })
+
+  it('拒绝校验和不匹配的新版备份', async () => {
+    const { database, service } = await setup()
+    await service.saveItem({ domainId: null, title: '原始标题', explanation: '', understanding: '', example: '', source: '' })
+    const backup = await createBackup(database)
+    backup.knowledgeItems[0]!.title = '损坏标题'
+    await expect(parseBackup(JSON.stringify(backup))).rejects.toThrow('校验')
+  })
+
+  it('拒绝引用缺失的备份', async () => {
     const raw = JSON.stringify({
       app: 'zhiyu', schemaVersion: 1, exportedAt: new Date().toISOString(), profile: null, domains: [],
       knowledgeItems: [{ id: 'k', domainId: 'missing', title: 'x', explanation: '', understanding: '', example: '', source: '', order: 0, createdAt: new Date().toISOString(), updatedAt: new Date().toISOString() }],
       supplements: [], links: [],
     })
-    expect(() => parseBackup(raw)).toThrow('引用缺失')
+    await expect(parseBackup(raw)).rejects.toThrow('引用缺失')
   })
 
   it('标题命中时用个人理解作为摘要而不重复标题', () => {

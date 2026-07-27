@@ -2,6 +2,8 @@ import { nanoid } from 'nanoid'
 import { domainSchema, knowledgeSchema, linkSchema, supplementSchema } from '../schemas/entities'
 import { repository, type Repository } from '../db/repositories'
 import type { Domain, KnowledgeItem, KnowledgeLink, RelationType, Supplement } from '../types'
+import { scheduleRecoverySnapshot } from './recoveryService'
+import { scheduleAutoBackup } from './autoBackupService'
 
 const now = () => new Date().toISOString()
 const normalize = (value: string) => value.trim().toLocaleLowerCase('zh-CN')
@@ -132,6 +134,8 @@ export class KnowledgeService {
   private async bumpChanges() {
     const profile = await this.repo.profile.get()
     if (profile) await this.repo.profile.put({ ...profile, updatedAt: now(), changesSinceBackup: profile.changesSinceBackup + 1 })
+    scheduleRecoverySnapshot(this.repo.database)
+    scheduleAutoBackup(this.repo.database)
   }
 }
 

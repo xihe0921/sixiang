@@ -1,5 +1,5 @@
 import Dexie, { type EntityTable } from 'dexie'
-import type { Domain, KnowledgeItem, KnowledgeLink, Supplement, UserProfile } from '../types'
+import type { BackupSettings, Domain, KnowledgeItem, KnowledgeLink, RecoverySnapshot, Supplement, UserProfile } from '../types'
 
 export class SixiangDatabase extends Dexie {
   profiles!: EntityTable<UserProfile, 'id'>
@@ -7,6 +7,8 @@ export class SixiangDatabase extends Dexie {
   knowledgeItems!: EntityTable<KnowledgeItem, 'id'>
   supplements!: EntityTable<Supplement, 'id'>
   links!: EntityTable<KnowledgeLink, 'id'>
+  settings!: EntityTable<BackupSettings, 'id'>
+  recoverySnapshots!: EntityTable<RecoverySnapshot, 'id'>
 
   constructor(name = 'sixiang') {
     super(name)
@@ -16,6 +18,15 @@ export class SixiangDatabase extends Dexie {
       knowledgeItems: 'id, domainId, [domainId+title], order, updatedAt',
       supplements: 'id, knowledgeItemId, createdAt',
       links: 'id, sourceId, targetId, [sourceId+targetId], createdAt',
+    })
+    this.version(2).stores({
+      profiles: 'id, updatedAt',
+      domains: 'id, &name, order, updatedAt',
+      knowledgeItems: 'id, domainId, [domainId+title], order, updatedAt',
+      supplements: 'id, knowledgeItemId, createdAt',
+      links: 'id, sourceId, targetId, [sourceId+targetId], createdAt',
+      settings: 'id',
+      recoverySnapshots: 'id, createdAt, reason',
     })
   }
 }

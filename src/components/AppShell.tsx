@@ -1,6 +1,6 @@
 import * as Dialog from '@radix-ui/react-dialog'
 import * as DropdownMenu from '@radix-ui/react-dropdown-menu'
-import { BookOpen, ChevronDown, ChevronLeft, ChevronRight, Home, Menu, Plus, Search, Settings, X } from 'lucide-react'
+import { BookOpen, ChevronDown, ChevronLeft, ChevronRight, Home, Inbox, Menu, Plus, Search, Settings, X } from 'lucide-react'
 import { type ReactNode, useEffect, useRef, useState } from 'react'
 import { Link, NavLink, useLocation, useNavigate } from 'react-router-dom'
 import { useKnowledgeData } from '../hooks/useKnowledgeData'
@@ -8,6 +8,7 @@ import { isDomainRoute } from '../routing/pageRoutes'
 import { searchKnowledge } from '../services/searchService'
 import { DomainForm } from './DomainForm'
 import { KnowledgeForm } from './KnowledgeForm'
+import { knowledgeItemPath } from '../routing/knowledgeRoutes'
 
 export function AppShell({ children }: { children: ReactNode }) {
   const [mobileOpen, setMobileOpen] = useState(false)
@@ -20,6 +21,7 @@ export function AppShell({ children }: { children: ReactNode }) {
   const location = useLocation()
   const navigate = useNavigate()
   const domainPage = isDomainRoute(location.pathname)
+  const inboxCount = data?.items.filter((item) => item.domainId === null).length ?? 0
 
   useEffect(() => {
     const handler = (event: KeyboardEvent) => {
@@ -67,6 +69,7 @@ export function AppShell({ children }: { children: ReactNode }) {
         </div>
         <nav aria-label="主导航">
           <NavLink to="/" end aria-label="总览" title="总览"><Home /><span>总览</span></NavLink>
+          {inboxCount > 0 && <NavLink to="/inbox" aria-label={`待归类 ${inboxCount}`} title="待归类"><Inbox /><span>待归类 <small>{inboxCount}</small></span></NavLink>}
           <div className="nav-heading">领域</div>
           {data?.domains.map((domain) => (
             <NavLink to={`/domain/${domain.id}`} key={domain.id} aria-label={domain.name} title={domain.name}>
@@ -86,11 +89,11 @@ export function AppShell({ children }: { children: ReactNode }) {
           {!domainPage && <>
             <button className="search-trigger" onClick={() => setSearchOpen(true)}><Search />搜索知识 <kbd>Ctrl K</kbd></button>
             <button className="button secondary topbar-domain-button" onClick={() => setDomainOpen(true)}><Plus />新建领域</button>
-            <span className="topbar-create-desktop"><button className="button primary" onClick={() => setCreateOpen(true)} disabled={!data?.domains.length} title={!data?.domains.length ? '先创建领域，就能记录知识' : undefined}><Plus />新建知识</button>{!data?.domains.length && <small>先创建领域，就能记录知识</small>}</span>
+            <span className="topbar-create-desktop"><button className="button primary" onClick={() => setCreateOpen(true)}><Plus />新建知识</button></span>
             <DropdownMenu.Root>
               <DropdownMenu.Trigger className="button primary topbar-create-mobile" aria-label="新建"><Plus /><span>新建</span><ChevronDown /></DropdownMenu.Trigger>
               <DropdownMenu.Portal><DropdownMenu.Content className="create-menu" align="end">
-                <DropdownMenu.Item disabled={!data?.domains.length} onSelect={() => setCreateOpen(true)}>新建知识 {!data?.domains.length && <small>请先创建领域</small>}</DropdownMenu.Item>
+                <DropdownMenu.Item onSelect={() => setCreateOpen(true)}>新建知识</DropdownMenu.Item>
                 <DropdownMenu.Item onSelect={() => setDomainOpen(true)}>新建领域</DropdownMenu.Item>
               </DropdownMenu.Content></DropdownMenu.Portal>
             </DropdownMenu.Root>
@@ -100,7 +103,7 @@ export function AppShell({ children }: { children: ReactNode }) {
       </main>
       {searchOpen && data && <SearchOverlay onClose={() => setSearchOpen(false)} data={data} />}
       {domainOpen && <DomainForm onClose={() => setDomainOpen(false)} onSaved={(domain) => navigate(`/domain/${domain.id}`)} />}
-      {createOpen && data?.domains.length ? <KnowledgeForm domains={data.domains} onClose={() => setCreateOpen(false)} onSaved={(item) => navigate(`/domain/${item.domainId}?item=${item.id}`)} /> : null}
+      {createOpen && data ? <KnowledgeForm domains={data.domains} defaultDomainId={null} onClose={() => setCreateOpen(false)} onSaved={(item) => navigate(knowledgeItemPath(item))} /> : null}
     </div>
   )
 }
@@ -117,7 +120,7 @@ function SearchOverlay({ onClose, data }: { onClose: () => void; data: NonNullab
   const openResult = (index: number) => {
     const result = results[index]
     if (!result) return
-    navigate(`/domain/${result.item.domainId}?item=${result.item.id}&locate=1`)
+    navigate(knowledgeItemPath(result.item, true))
     onClose()
   }
   return (
@@ -133,7 +136,7 @@ function SearchOverlay({ onClose, data }: { onClose: () => void; data: NonNullab
           <Dialog.Description className="sr-only">输入关键词，在全部领域中查找知识点。</Dialog.Description>
           <div className="search-input"><Search /><Dialog.Close className="icon-button" aria-label="关闭"><X /></Dialog.Close><input ref={input} value={query} onChange={(event) => setQuery(event.target.value)} placeholder="搜索知识…" /></div>
           <div className="search-results">
-            {!query && <div className="search-recent"><h2>最近更新</h2>{recent.map((item) => <button key={item.id} onClick={() => { navigate(`/domain/${item.domainId}?item=${item.id}`); onClose() }}><span>{item.title}</span><small>{data.domains.find((domain) => domain.id === item.domainId)?.name}</small></button>)}</div>}
+            {!query && <div className="search-recent"><h2>最近更新</h2>{recent.map((item) => <button key={item.id} onClick={() => { navigate(knowledgeItemPath(item)); onClose() }}><span>{item.title}</span><small>{data.domains.find((domain) => domain.id === item.domainId)?.name ?? '待归类'}</small></button>)}</div>}
             {query && !results.length && <div className="search-hint"><BookOpen />没有找到“{query}”<small>试试更短的关键词</small></div>}
             {results.map((result, index) => <button className={index === activeIndex ? 'active' : ''} aria-selected={index === activeIndex} key={result.item.id} onMouseEnter={() => setActiveIndex(index)} onClick={() => openResult(index)}>
               <span>{result.item.title}<small>{result.domain?.name}</small></span><em>{result.excerpt}</em>

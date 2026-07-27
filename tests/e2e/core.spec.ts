@@ -54,6 +54,8 @@ test('设置页显示本地数据安全提示', async ({ page }) => {
   await page.getByRole('link', { name: /数据与设置/ }).click()
   await expect(page.getByText(/数据仅保存在当前浏览器/)).toBeVisible()
   await expect(page.getByRole('button', { name: '导出备份' })).toBeVisible()
+  await expect(page.getByRole('heading', { name: '自动备份文件夹' })).toBeVisible()
+  await expect(page.getByRole('heading', { name: '最近恢复点' })).toBeVisible()
 })
 
 test('补充理解并建立跨领域关联', async ({ page }) => {
@@ -65,9 +67,26 @@ test('补充理解并建立跨领域关联', async ({ page }) => {
   await page.getByPlaceholder('添加补充…').fill('停止追加投入，也是承认信息已经变化。')
   await page.getByRole('button', { name: /添加补充/ }).click()
   await expect(page.getByRole('paragraph').filter({ hasText: '停止追加投入，也是承认信息已经变化。' })).toBeVisible()
-  await page.getByRole('combobox').first().selectOption({ label: '社会学 · 上下文窗口' })
+  await page.getByPlaceholder('输入名称、理解或领域').fill('上下文窗口')
+  await page.getByRole('button', { name: /上下文窗口 社会学/ }).click()
+  await page.getByPlaceholder('关联理由（选填）').fill('把判断放回具体情境')
   await page.getByRole('button', { name: /建立关联/ }).click()
   await expect(page.getByRole('button', { name: /上下文窗口/ })).toBeVisible()
+  await expect(page.getByText('把判断放回具体情境')).toBeVisible()
+})
+
+test('无需领域也能先记录并在待归类中继续编辑', async ({ page }) => {
+  await page.getByLabel('怎么称呼你？').fill('测试者')
+  await page.getByRole('button', { name: /继续/ }).click()
+  await page.getByRole('button', { name: /从空白开始/ }).click()
+  await page.getByRole('button', { name: '新建知识' }).click()
+  await expect(page.getByLabel('所属领域')).toHaveValue('')
+  await page.getByLabel('知识点名称').fill('尚未分类的理解')
+  await page.getByRole('button', { name: '保存知识' }).click()
+  await expect(page).toHaveURL(/\/inbox\?item=/)
+  await expect(page.getByRole('link', { name: /待归类 1/ })).toBeVisible()
+  await page.getByRole('button', { name: '＋ 补一个例子' }).click()
+  await expect(page.getByLabel('个人例子')).toBeFocused()
 })
 
 test('从搜索进入详情并编辑个人理解', async ({ page }) => {
@@ -360,7 +379,7 @@ test('评审改进：首页、图谱、搜索和领域信息层级清晰', async
   await expect(page.getByLabel('知识统计')).toBeVisible()
   await expect(page.getByText(/点击知识点查看/)).toBeVisible()
   await expect(page.getByRole('button', { name: '放大图谱' })).toBeVisible()
-  await expect(page.locator('.recent-growth .domain-dot').first()).toBeVisible()
+  await expect(page.locator('.recent-growth')).toHaveCount(0)
   await page.getByRole('button', { name: /搜索知识/ }).click()
   await expect(page.getByText('最近更新')).toBeVisible()
   await expect(page.getByText(/↑↓ 选择/)).toBeVisible()
