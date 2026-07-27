@@ -5,11 +5,11 @@ import { buildFocusState } from '../motion/motionState'
 
 const Handles = () => <><Handle type="target" position={Position.Left} /><Handle type="source" position={Position.Right} /></>
 
-const DomainNode = memo(({ data, selected }: NodeProps) => (
-  <button className={`graph-domain ${selected ? 'selected' : ''}`} style={{ '--node-color': String(data.color) } as React.CSSProperties} aria-label={`${String(data.label)}领域，${String(data.count)}个知识点`}>
-    <Handles /><span className="domain-node-mark">{String(data.icon)}</span><strong>{String(data.label)}</strong><small>{String(data.count)} 个知识点</small>
-  </button>
-))
+const DomainNode = memo(({ data, selected }: NodeProps) => {
+  const content = <><Handles /><span className="domain-node-mark">{String(data.icon)}</span><strong>{String(data.label)}</strong><small>{String(data.count)} 个知识点</small></>
+  const props = { className: `graph-domain ${data.interactive ? '' : 'is-static'} ${selected ? 'selected' : ''}`, style: { '--node-color': String(data.color) } as React.CSSProperties, 'aria-label': `${String(data.label)}领域，${String(data.count)}个知识点` }
+  return data.interactive ? <button {...props}>{content}</button> : <div {...props}>{content}</div>
+})
 
 const KnowledgeNode = memo(({ data, selected }: NodeProps) => {
   const relationCount = Number(data.relationCount ?? 0)
@@ -53,7 +53,10 @@ export function KnowledgeGraph({ nodes, edges, onNodeClick, onCanvasClick, selec
     const node = instance.getNode(selectedId)
     if (node) void instance.setCenter(node.position.x + (node.measured?.width ?? 120) / 2 + 220, node.position.y + (node.measured?.height ?? 40) / 2, { zoom: Math.max(instance.getZoom(), .85), duration: prefersReducedMotion() ? 0 : 280 })
   }, [instance, selectedId])
-  const selectNode = useCallback((_: React.MouseEvent, node: Node) => onNodeClick?.(node.id, node.type === 'domain' ? 'domain' : 'knowledge', String(node.data.domainId ?? '')), [onNodeClick])
+  const selectNode = useCallback((_: React.MouseEvent, node: Node) => {
+    if (node.type === 'domain' && !node.data.interactive) return
+    onNodeClick?.(node.id, node.type === 'domain' ? 'domain' : 'knowledge', String(node.data.domainId ?? ''))
+  }, [onNodeClick])
   if (!nodes.length) return <div className="graph-empty">知识图会在你添加内容后出现。</div>
   return (
     <div className={`graph-canvas ${selectedId ? 'is-focused' : ''}`} aria-label={label}>

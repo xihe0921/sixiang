@@ -147,6 +147,33 @@ test('全局顶部可随时新建领域', async ({ page }) => {
   await expect(page.getByRole('dialog', { name: '新建知识领域' })).toBeVisible()
 })
 
+test('搜索对话框将键盘焦点限制在弹窗内', async ({ page }) => {
+  await page.getByLabel('怎么称呼你？').fill('测试者')
+  await page.getByRole('button', { name: /继续/ }).click()
+  await page.getByRole('button', { name: /载入可编辑示例/ }).click()
+  await page.getByRole('button', { name: /搜索知识/ }).click()
+  const dialog = page.getByRole('dialog', { name: '搜索知识' })
+  await expect(dialog.getByPlaceholder(/搜索知识/)).toBeFocused()
+  await page.keyboard.press('Shift+Tab')
+  await expect(dialog.getByRole('button', { name: '关闭' })).toBeFocused()
+  await page.keyboard.press('Tab')
+  await expect(dialog.getByPlaceholder(/搜索知识/)).toBeFocused()
+})
+
+test('领域编辑提供二次确认删除并返回总览', async ({ page }) => {
+  await page.getByLabel('怎么称呼你？').fill('测试者')
+  await page.getByRole('button', { name: /继续/ }).click()
+  await page.getByRole('button', { name: /载入可编辑示例/ }).click()
+  await page.getByRole('link', { name: '写作' }).click()
+  await page.getByRole('button', { name: '编辑领域' }).click()
+  await page.getByRole('button', { name: '删除这个领域' }).click()
+  const confirmation = page.getByRole('alertdialog', { name: '删除“写作”？' })
+  await expect(confirmation.getByText(/知识点、补充记录和关联会一起删除/)).toBeVisible()
+  await confirmation.getByRole('button', { name: '确认删除' }).click()
+  await expect(page.getByRole('heading', { name: '我的知识世界' })).toBeVisible()
+  await expect(page.getByRole('link', { name: '写作' })).toHaveCount(0)
+})
+
 test('图谱聚焦分层并在关闭详情后恢复', async ({ page }) => {
   await page.getByLabel('怎么称呼你？').fill('测试者')
   await page.getByRole('button', { name: /继续/ }).click()

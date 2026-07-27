@@ -1,13 +1,14 @@
 import * as Dialog from '@radix-ui/react-dialog'
+import * as AlertDialog from '@radix-ui/react-alert-dialog'
 import { useState, type FormEvent } from 'react'
-import { X } from 'lucide-react'
+import { Trash2, X } from 'lucide-react'
 import { knowledgeService } from '../services/knowledgeService'
 import type { Domain } from '../types'
 
 const colors = ['#B85C48', '#3F7468', '#8A6B3D', '#5577A5', '#7A5B86', '#667052']
 const icons = ['◇', '◎', '✦', '△', '○', '□']
 
-export function DomainForm({ domain, onClose, onSaved }: { domain?: Domain; onClose: () => void; onSaved?: (domain: Domain) => void }) {
+export function DomainForm({ domain, onClose, onSaved, onDeleted }: { domain?: Domain; onClose: () => void; onSaved?: (domain: Domain) => void; onDeleted?: () => void }) {
   const [name, setName] = useState(domain?.name ?? '')
   const [description, setDescription] = useState(domain?.description ?? '')
   const [color, setColor] = useState(domain?.color ?? colors[0])
@@ -40,7 +41,20 @@ export function DomainForm({ domain, onClose, onSaved }: { domain?: Domain; onCl
             <fieldset><legend>识别颜色</legend><div className="swatches">{colors.map((value) => <button type="button" aria-label={`选择颜色 ${value}`} className={color === value ? 'selected' : ''} style={{ background: value }} onClick={() => setColor(value)} key={value} />)}</div></fieldset>
             <fieldset><legend>领域符号</legend><div className="icon-options">{icons.map((value) => <button type="button" className={icon === value ? 'selected' : ''} onClick={() => setIcon(value)} key={value}>{value}</button>)}</div></fieldset>
             {error && <p className="form-error" role="alert">{error}</p>}
-            <div className="form-actions"><button type="button" className="button ghost" onClick={onClose}>取消</button><button className="button primary">保存领域</button></div>
+            <div className={`form-actions ${domain ? 'form-actions-split' : ''}`}>
+              {domain && <AlertDialog.Root>
+                <AlertDialog.Trigger type="button" className="text-button danger"><Trash2 />删除这个领域</AlertDialog.Trigger>
+                <AlertDialog.Portal>
+                  <AlertDialog.Overlay className="dialog-overlay" />
+                  <AlertDialog.Content className="alert-content">
+                    <AlertDialog.Title>删除“{domain.name}”？</AlertDialog.Title>
+                    <AlertDialog.Description>领域内的知识点、补充记录和关联会一起删除，且无法撤销。</AlertDialog.Description>
+                    <div className="form-actions"><AlertDialog.Cancel className="button ghost">取消</AlertDialog.Cancel><AlertDialog.Action className="button danger-fill" onClick={async () => { await knowledgeService.deleteDomain(domain.id); onDeleted?.(); onClose() }}>确认删除</AlertDialog.Action></div>
+                  </AlertDialog.Content>
+                </AlertDialog.Portal>
+              </AlertDialog.Root>}
+              <span className="form-actions-end"><button type="button" className="button ghost" onClick={onClose}>取消</button><button className="button primary">保存领域</button></span>
+            </div>
           </form>
         </Dialog.Content>
       </Dialog.Portal>

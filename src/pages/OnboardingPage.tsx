@@ -14,7 +14,7 @@ export function OnboardingPage() {
   const submit = (event: FormEvent) => { event.preventDefault(); if (name.trim()) setStep(1) }
   return (
     <main className="onboarding">
-      <div className="onboarding-wordmark"><span>思</span>思享 <small>WHAT HAVE YOU LEARNED?</small></div>
+      <div className="onboarding-wordmark"><span>思</span>思享 <small>What have you learned?</small></div>
       <section className="onboarding-panel">
         {step === 0 ? <>
           <p className="eyebrow">一处属于你的认知空间</p>

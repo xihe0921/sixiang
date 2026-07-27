@@ -3,6 +3,7 @@ import { SixiangDatabase } from '../../src/db/database'
 import { Repository } from '../../src/db/repositories'
 import { KnowledgeService } from '../../src/services/knowledgeService'
 import { createBackup, parseBackup, restoreBackup } from '../../src/services/backupService'
+import { initializeProfile } from '../../src/db/seed'
 import type { UserProfile } from '../../src/types'
 
 const databases: SixiangDatabase[] = []
@@ -34,6 +35,29 @@ describe('知识服务', () => {
     await database.domains.clear()
     await restoreBackup(parseBackup(JSON.stringify(backup)), database)
     expect(await database.domains.count()).toBe(1)
+  })
+
+  it('恢复无资料备份时保留当前个人资料', async () => {
+    const { database } = await setup()
+    const current = await database.profiles.get('local')
+    const backup = await createBackup(database)
+    await restoreBackup({ ...backup, profile: null }, database)
+    expect(await database.profiles.get('local')).toEqual(current)
+  })
+
+  it('演示知识均有来源且写作领域通过知识关联接入全局图谱', async () => {
+    const database = new SixiangDatabase(`test-${crypto.randomUUID()}`)
+    databases.push(database)
+    await initializeProfile('测试者', '', true, database)
+    const [domains, items, links] = await Promise.all([
+      database.domains.toArray(),
+      database.knowledgeItems.toArray(),
+      database.links.toArray(),
+    ])
+    expect(items.every((item) => item.source.trim().length > 0)).toBe(true)
+    const writing = domains.find((domain) => domain.name === '写作')
+    const writingIds = new Set(items.filter((item) => item.domainId === writing?.id).map((item) => item.id))
+    expect(links.some((link) => writingIds.has(link.sourceId) !== writingIds.has(link.targetId))).toBe(true)
   })
 
   it('拒绝引用缺失的备份', () => {

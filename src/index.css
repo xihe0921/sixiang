@@ -104,6 +104,7 @@ h1, h2, h3 { font-family: "Noto Serif SC", serif; }
 .graph-canvas { height: 680px; border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); background: radial-gradient(circle at 28% 35%, rgba(63,116,104,.045), transparent 24%), radial-gradient(circle at 72% 65%, rgba(184,92,72,.04), transparent 22%), rgba(250,248,242,.46); }
 .graph-empty { height: 300px; display: grid; place-items: center; border-block: 1px solid var(--line); color: var(--muted); }
 .graph-domain { min-width: 126px; border-radius: 28px; background: color-mix(in srgb, var(--node-color) 9%, var(--paper)); border: 1px solid color-mix(in srgb, var(--node-color) 65%, var(--line)); padding: 15px; display: flex; flex-direction: column; align-items: center; cursor: pointer; color: var(--ink); }
+.graph-domain.is-static { cursor: default; }
 .graph-domain .domain-node-mark { width: 28px; height: 28px; display: grid; place-items: center; border: 1px solid var(--node-color); border-radius: 50%; font-size: 15px; color: var(--node-color); }
 .graph-domain strong { margin: 4px 0; font-family: "Noto Serif SC"; }
 .graph-domain small { color: var(--muted); }
@@ -215,6 +216,8 @@ legend { font-size: 12px; color: #60635d; margin-bottom: 8px; }
 .icon-options button.selected { border-color: var(--green); background: #e7eee9; }
 .two-columns { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
 .form-actions { display: flex; justify-content: flex-end; gap: 9px; margin-top: 8px; }
+.form-actions-split { justify-content: space-between; align-items: center; }
+.form-actions-end { display: flex; gap: 9px; }
 .disclosure-button { align-self: flex-start; border: 0; border-bottom: 1px solid var(--green); background: none; color: var(--green); padding: 5px 0; cursor: pointer; }
 .form-supplemental { display: flex; flex-direction: column; gap: 16px; padding-top: 16px; border-top: 1px solid var(--line); }
 .form-error, .success-message { border-radius: 9px; padding: 10px 12px; margin: 0; font-size: 13px; }

@@ -38,6 +38,7 @@ describe('核心纯函数', () => {
   it('领域星群包含中心节点并把跨领域关联放在外围', () => {
     const graph = buildDomainGraph(domain, [...items, crossDomainItem], links, { domains: [domain, otherDomain] })
     expect(graph.nodes.some((node) => node.id === 'domain:d1')).toBe(true)
+    expect(graph.nodes.find((node) => node.id === 'domain:d1')?.data.interactive).toBe(false)
     expect(graph.nodes.find((node) => node.id === 'k3')?.data.external).toBe(true)
     expect(graph.nodes.find((node) => node.id === 'k3')?.data.domainName).toBe('社会学')
   })

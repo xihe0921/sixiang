@@ -48,8 +48,12 @@ export function parseBackup(raw: string): ZhiyuBackup {
 
 export async function restoreBackup(backup: ZhiyuBackup, database: SixiangDatabase = db) {
   await database.transaction('rw', database.tables, async () => {
+    const currentProfile = await database.profiles.get('local')
     await Promise.all(database.tables.map((table) => table.clear()))
-    if (backup.profile) await database.profiles.add({ ...backup.profile, lastBackupAt: new Date().toISOString(), changesSinceBackup: 0 })
+    const profile = backup.profile
+      ? { ...backup.profile, lastBackupAt: new Date().toISOString(), changesSinceBackup: 0 }
+      : currentProfile
+    if (profile) await database.profiles.add(profile)
     await database.domains.bulkAdd(backup.domains)
     await database.knowledgeItems.bulkAdd(backup.knowledgeItems)
     await database.supplements.bulkAdd(backup.supplements)

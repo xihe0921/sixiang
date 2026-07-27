@@ -1,3 +1,4 @@
+import * as Dialog from '@radix-ui/react-dialog'
 import { BookOpen, ChevronLeft, ChevronRight, Home, Menu, Plus, Search, Settings, X } from 'lucide-react'
 import { type ReactNode, useEffect, useRef, useState } from 'react'
 import { Link, NavLink, useLocation, useNavigate } from 'react-router-dom'
@@ -87,22 +88,26 @@ function SearchOverlay({ onClose, data }: { onClose: () => void; data: NonNullab
     onClose()
   }
   return (
-    <div className="overlay" role="presentation" onMouseDown={(event) => event.target === event.currentTarget && onClose()} onKeyDown={(event) => {
-      if (event.key === 'Escape') onClose()
-      if (event.key === 'ArrowDown') { event.preventDefault(); setActiveIndex((value) => Math.min(results.length - 1, value + 1)) }
-      if (event.key === 'ArrowUp') { event.preventDefault(); setActiveIndex((value) => Math.max(0, value - 1)) }
-      if (event.key === 'Enter' && results.length) { event.preventDefault(); openResult(activeIndex) }
-    }}>
-      <section className="search-dialog" role="dialog" aria-modal="true" aria-label="搜索知识">
-        <div className="search-input"><Search /><input ref={input} value={query} onChange={(event) => setQuery(event.target.value)} placeholder="搜索知识…" /><button className="icon-button" onClick={onClose} aria-label="关闭"><X /></button></div>
-        <div className="search-results">
-          {!query && <div className="search-hint">输入关键词</div>}
-          {query && !results.length && <div className="search-hint"><BookOpen />没有找到“{query}”<small>试试更短的关键词</small></div>}
-          {results.map((result, index) => <button className={index === activeIndex ? 'active' : ''} aria-selected={index === activeIndex} key={result.item.id} onMouseEnter={() => setActiveIndex(index)} onClick={() => openResult(index)}>
-            <span>{result.item.title}<small>{result.domain?.name}</small></span><em>{result.excerpt}</em>
-          </button>)}
-        </div>
-      </section>
-    </div>
+    <Dialog.Root open onOpenChange={(open) => !open && onClose()}>
+      <Dialog.Portal>
+        <Dialog.Overlay className="overlay" />
+        <Dialog.Content className="search-dialog" aria-label="搜索知识" onOpenAutoFocus={(event) => { event.preventDefault(); input.current?.focus() }} onKeyDown={(event) => {
+          if (event.key === 'ArrowDown') { event.preventDefault(); setActiveIndex((value) => Math.min(results.length - 1, value + 1)) }
+          if (event.key === 'ArrowUp') { event.preventDefault(); setActiveIndex((value) => Math.max(0, value - 1)) }
+          if (event.key === 'Enter' && results.length) { event.preventDefault(); openResult(activeIndex) }
+        }}>
+          <Dialog.Title className="sr-only">搜索知识</Dialog.Title>
+          <Dialog.Description className="sr-only">输入关键词，在全部领域中查找知识点。</Dialog.Description>
+          <div className="search-input"><Search /><input ref={input} value={query} onChange={(event) => setQuery(event.target.value)} placeholder="搜索知识…" /><Dialog.Close className="icon-button" aria-label="关闭"><X /></Dialog.Close></div>
+          <div className="search-results">
+            {!query && <div className="search-hint">输入关键词</div>}
+            {query && !results.length && <div className="search-hint"><BookOpen />没有找到“{query}”<small>试试更短的关键词</small></div>}
+            {results.map((result, index) => <button className={index === activeIndex ? 'active' : ''} aria-selected={index === activeIndex} key={result.item.id} onMouseEnter={() => setActiveIndex(index)} onClick={() => openResult(index)}>
+              <span>{result.item.title}<small>{result.domain?.name}</small></span><em>{result.excerpt}</em>
+            </button>)}
+          </div>
+        </Dialog.Content>
+      </Dialog.Portal>
+    </Dialog.Root>
   )
 }

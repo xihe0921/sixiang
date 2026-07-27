@@ -97,7 +97,7 @@ export function buildDomainGraph(domain: Domain, items: KnowledgeItem[], links: 
     id: `domain:${domain.id}`,
     type: 'domain',
     position: center,
-    data: { label: domain.name, count: own.length, color: domain.color, icon: domain.icon },
+    data: { label: domain.name, count: own.length, color: domain.color, icon: domain.icon, interactive: false },
   }]
   own.forEach((item, index) => nodes.push(knowledgeNode(item, domain, deterministicPosition(item.id, index, own.length, center, 185), counts)))
   external.forEach((item, index) => {
@@ -126,7 +126,7 @@ export function buildGlobalGraph(domains: Domain[], items: KnowledgeItem[], link
   domains.forEach((domain) => {
     const center = centers.get(domain.id)!
     const domainItems = items.filter((item) => item.domainId === domain.id)
-    nodes.push({ id: `domain:${domain.id}`, type: 'domain', position: center, data: { label: domain.name, count: domainItems.length, color: domain.color, icon: domain.icon, domainId: domain.id } })
+    nodes.push({ id: `domain:${domain.id}`, type: 'domain', position: center, data: { label: domain.name, count: domainItems.length, color: domain.color, icon: domain.icon, domainId: domain.id, interactive: true } })
     domainItems.forEach((item, index) => {
       nodes.push(knowledgeNode(item, domain, deterministicPosition(item.id, index, domainItems.length, center, 135), counts))
       edges.push({ id: `membership:${domain.id}:${item.id}`, source: `domain:${domain.id}`, target: item.id, className: 'membership-edge', data: { kind: 'membership' } })
