@@ -374,10 +374,14 @@ test('评审改进：首页、图谱、搜索和领域信息层级清晰', async
   await page.getByRole('button', { name: /继续/ }).click()
   await page.getByRole('button', { name: /载入可编辑示例/ }).click()
   await expect(page.getByRole('heading', { level: 1, name: '你好，测试者' })).toBeVisible()
+  await page.getByRole('button', { name: /继续整理《/ }).click()
+  await expect(page.getByRole('dialog', { name: /.+/ })).toBeVisible()
+  await page.getByRole('button', { name: '关闭详情' }).click()
   await expect(page.getByRole('button', { name: '添加领域' })).toBeVisible()
   await expect(page.getByRole('button', { name: /记下一条理解/ })).toHaveCount(0)
   await expect(page.getByLabel('知识统计')).toBeVisible()
   await expect(page.getByText(/点击知识点查看/)).toBeVisible()
+  await expect(page.getByLabel('知识图谱图例')).toBeVisible()
   await expect(page.getByRole('button', { name: '放大图谱' })).toBeVisible()
   await expect(page.locator('.recent-growth')).toHaveCount(0)
   await page.getByRole('button', { name: /搜索知识/ }).click()
@@ -388,6 +392,18 @@ test('评审改进：首页、图谱、搜索和领域信息层级清晰', async
   await expect(page.locator('.domain-header').getByText('2 个知识点', { exact: true })).toBeVisible()
   await expect(page.locator('.domain-title-row .domain-description + button[aria-label="编辑领域"]')).toBeVisible()
   await expect(page.locator('.domain-grid .card-domain')).toHaveCount(0)
+})
+
+test('评审整改：移动端知识详情可点击遮罩关闭', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 })
+  await page.getByLabel('怎么称呼你？').fill('测试者')
+  await page.getByRole('button', { name: /继续/ }).click()
+  await page.getByRole('button', { name: /载入可编辑示例/ }).click()
+  await expect(page.getByLabel('知识图谱图例')).toBeVisible()
+  await page.getByRole('button', { name: /沉没成本/ }).click()
+  await expect(page.getByRole('dialog', { name: '沉没成本' })).toBeVisible()
+  await page.locator('.sheet-overlay').click({ position: { x: 16, y: 420 } })
+  await expect(page.getByRole('dialog', { name: '沉没成本' })).not.toBeVisible()
 })
 
 test('评审改进：移动导航为模态抽屉且只有一个新建入口', async ({ page }) => {

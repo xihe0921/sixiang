@@ -30,6 +30,7 @@ export function KnowledgeDetail({ item, domains, items, supplements, links, onCl
   const domain = domains.find((value) => value.id === item.domainId)
   const relatedLinks = links.filter((link) => link.sourceId === item.id || link.targetId === item.id)
   const relationCandidates = useMemo(() => getRelationCandidates(relationQuery, item, items, domains, links), [relationQuery, item, items, domains, links])
+  const hasUnsavedInput = Boolean(supplementText.trim() || relationQuery.trim() || relationTarget || relationNote.trim())
 
   const addSupplement = async (event: FormEvent) => {
     event.preventDefault()
@@ -46,8 +47,10 @@ export function KnowledgeDetail({ item, domains, items, supplements, links, onCl
     <>
       <Dialog.Root open modal={false} onOpenChange={(open) => !open && onClose()}>
         <Dialog.Portal>
-          <Dialog.Overlay className="sheet-overlay" />
-          <Dialog.Content className="detail-sheet" onInteractOutside={(event) => event.preventDefault()}>
+          <div className="sheet-overlay" onClick={() => !editField && !hasUnsavedInput && onClose()} aria-hidden="true" />
+          <Dialog.Content className="detail-sheet" onInteractOutside={(event) => {
+            if (window.innerWidth > 560 || editField || hasUnsavedInput) event.preventDefault()
+          }}>
             <div className="sheet-topline">
               <span style={{ color: domain?.color }}>{domain?.icon} {domain?.name}<b> · {item.title}</b></span>
               <div><button className="icon-button" onClick={() => setEditField('default')} aria-label="编辑知识"><Edit3 /></button><Dialog.Close className="icon-button" aria-label="关闭详情"><X /></Dialog.Close></div>

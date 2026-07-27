@@ -1,6 +1,6 @@
-import { cleanup, render, screen } from '@testing-library/react'
+import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import { afterEach, describe, expect, it } from 'vitest'
+import { afterEach, describe, expect, it, vi } from 'vitest'
 import { MemoryRouter } from 'react-router-dom'
 import { KnowledgeDetail } from '../../src/components/KnowledgeDetail'
 import type { Domain, KnowledgeItem } from '../../src/types'
@@ -20,5 +20,12 @@ describe('知识详情', () => {
     render(<MemoryRouter><KnowledgeDetail item={item} domains={[domain]} items={[item]} supplements={[]} links={[]} onClose={() => undefined} /></MemoryRouter>)
     await user.click(screen.getByRole('button', { name: '＋ 补一个例子' }))
     expect(screen.getByLabelText('个人例子')).toHaveFocus()
+  })
+
+  it('阅读态点击详情外部会关闭抽屉', async () => {
+    const onClose = vi.fn()
+    render(<MemoryRouter><KnowledgeDetail item={item} domains={[domain]} items={[item]} supplements={[]} links={[]} onClose={onClose} /></MemoryRouter>)
+    fireEvent.click(document.querySelector('.sheet-overlay')!)
+    await waitFor(() => expect(onClose).toHaveBeenCalledTimes(1))
   })
 })

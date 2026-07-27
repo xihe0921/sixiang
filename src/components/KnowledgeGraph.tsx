@@ -98,6 +98,16 @@ export function KnowledgeGraph({ nodes, edges, onNodeClick, onCanvasClick, selec
       <p className="sr-only" aria-live="polite">{selectedId ? `${String(nodes.find((node) => node.id === selectedId)?.data.label ?? '')}，${firstDegreeCount} 条直接关联` : ''}</p>
       <GraphCanvas nodes={styledNodes} edges={styledEdges} center={center} onInit={setInstance} onPaneClick={onCanvasClick} onNodeClick={selectNode} />
       {nodes.length === 1 && nodes[0].data.kind === 'domain' && <p className="graph-zero-state">这个领域还没有知识点</p>}
+      <aside className="graph-legend" aria-label="知识图谱图例">
+        <div className="graph-legend-relations">
+          <span><i className="graph-legend-line relation-related" />相关</span>
+          <span><i className="graph-legend-line relation-prerequisite" />前置</span>
+          <span><i className="graph-legend-line relation-contrast" />对比</span>
+          <span><i className="graph-legend-line relation-causal" />因果</span>
+          <span><i className="graph-legend-line relation-application" />应用</span>
+        </div>
+        <p><i className="graph-legend-node" />灰色节点表示其他领域的知识，因关联而显示</p>
+      </aside>
     </div>
   )
 }

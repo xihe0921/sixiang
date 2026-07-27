@@ -1,4 +1,4 @@
-import { Plus, Sparkles } from 'lucide-react'
+import { ArrowRight, Plus, Sparkles } from 'lucide-react'
 import { useMemo, useState } from 'react'
 import { useNavigate, useSearchParams } from 'react-router-dom'
 import { useKnowledgeData } from '../hooks/useKnowledgeData'
@@ -8,6 +8,7 @@ import { KnowledgeGraph } from '../components/KnowledgeGraph'
 import { DomainForm } from '../components/DomainForm'
 import { KnowledgeDetail } from '../components/KnowledgeDetail'
 import { shouldPlaySessionEntrance } from '../motion/motionState'
+import type { KnowledgeItem } from '../types'
 
 export function HomePage() {
   const data = useKnowledgeData()
@@ -20,6 +21,7 @@ export function HomePage() {
   const graph = useMemo(() => data ? buildGlobalGraph(data.domains, data.items, data.links, { selectedId }) : { nodes: [], edges: [] }, [data, selectedId])
   if (!data) return <div className="page-loading">正在整理知识图…</div>
   const selected = data.items.find((item) => item.id === selectedId)
+  const latestItem = data.items.reduce<KnowledgeItem | null>((latest, item) => !latest || item.updatedAt > latest.updatedAt ? item : latest, null)
   return (
     <>
       <div className={playEntrance ? 'home-entrance' : ''}>
@@ -27,6 +29,7 @@ export function HomePage() {
         <div className="home-identity">
           <h1>你好，{data.profile?.name}</h1>
           <p>{data.profile?.bio || '把自己的理解放在这里，慢慢看见它们互相照亮。'}</p>
+          {latestItem && <button className="button primary home-primary-action" onClick={() => setParams({ item: latestItem.id })}>继续整理《{latestItem.title}》<ArrowRight /></button>}
         </div>
         {Boolean((stats?.knowledgeItems ?? 0) + (stats?.domains ?? 0) + (stats?.links ?? 0)) && <div className="home-actions"><p className="home-stats" aria-label="知识统计"><span><strong>{stats?.knowledgeItems ?? 0}</strong>知识点</span><i>·</i><span><strong>{stats?.domains ?? 0}</strong>领域</span><i>·</i><span><strong>{stats?.links ?? 0}</strong>关联</span></p></div>}
       </section>

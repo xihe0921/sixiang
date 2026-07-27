@@ -32,6 +32,20 @@ describe('知识星群画布', () => {
     expect(screen.getByRole('button', { name: '回到领域中心' })).toBeInTheDocument()
   })
 
+  it('用与实际关系线一致的图例解释五种关系和跨领域节点', () => {
+    const graph = buildDomainGraph(domain, items, links)
+    render(<KnowledgeGraph {...graph} label="行为经济学知识图" />)
+    const legend = screen.getByLabelText('知识图谱图例')
+    expect(legend).toHaveTextContent('相关')
+    expect(legend).toHaveTextContent('前置')
+    expect(legend).toHaveTextContent('对比')
+    expect(legend).toHaveTextContent('因果')
+    expect(legend).toHaveTextContent('应用')
+    expect(legend).toHaveTextContent('灰色节点表示其他领域的知识，因关联而显示')
+    expect(legend.querySelector('.relation-prerequisite')).toBeInTheDocument()
+    expect(legend.querySelector('.relation-application')).toBeInTheDocument()
+  })
+
   it('点击知识节点进入聚焦且无关节点弱化', () => {
     const onNodeClick = vi.fn()
     const graph = buildDomainGraph(domain, items, links, { selectedId: 'k1' })
