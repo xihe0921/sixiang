@@ -1,0 +1,96 @@
+import * as Dialog from '@radix-ui/react-dialog'
+import * as AlertDialog from '@radix-ui/react-alert-dialog'
+import { ArrowRight, Edit3, Link2, Plus, Trash2, X } from 'lucide-react'
+import { useState, type FormEvent } from 'react'
+import { useNavigate } from 'react-router-dom'
+import { knowledgeService } from '../services/knowledgeService'
+import type { Domain, KnowledgeItem, KnowledgeLink, RelationType, Supplement } from '../types'
+import { RELATION_TYPES } from '../types'
+import { KnowledgeForm } from './KnowledgeForm'
+
+export function KnowledgeDetail({ item, domains, items, supplements, links, onClose }: {
+  item: KnowledgeItem
+  domains: Domain[]
+  items: KnowledgeItem[]
+  supplements: Supplement[]
+  links: KnowledgeLink[]
+  onClose: () => void
+}) {
+  const [edit, setEdit] = useState(false)
+  const [supplementText, setSupplementText] = useState('')
+  const [relationTarget, setRelationTarget] = useState('')
+  const [relationType, setRelationType] = useState<RelationType>('相关')
+  const [error, setError] = useState('')
+  const navigate = useNavigate()
+  const domain = domains.find((value) => value.id === item.domainId)
+  const relatedLinks = links.filter((link) => link.sourceId === item.id || link.targetId === item.id)
+
+  const addSupplement = async (event: FormEvent) => {
+    event.preventDefault()
+    try { await knowledgeService.addSupplement(item.id, supplementText); setSupplementText('') }
+    catch (reason) { setError(reason instanceof Error ? reason.message : '保存失败。') }
+  }
+  const addRelation = async (event: FormEvent) => {
+    event.preventDefault()
+    try { await knowledgeService.addLink(item.id, relationTarget, relationType); setRelationTarget('') }
+    catch (reason) { setError(reason instanceof Error ? reason.message : '保存失败。') }
+  }
+
+  return (
+    <>
+      <Dialog.Root open onOpenChange={(open) => !open && onClose()}>
+        <Dialog.Portal>
+          <Dialog.Overlay className="sheet-overlay" />
+          <Dialog.Content className="detail-sheet">
+            <div className="sheet-topline">
+              <span style={{ color: domain?.color }}>{domain?.icon} {domain?.name}</span>
+              <div><button className="icon-button" onClick={() => setEdit(true)} aria-label="编辑知识"><Edit3 /></button><Dialog.Close className="icon-button"><X /></Dialog.Close></div>
+            </div>
+            <Dialog.Title>{item.title}</Dialog.Title>
+            <Dialog.Description className="sr-only">知识详情</Dialog.Description>
+            <article className="reading-view">
+              <Section title="基本解释" value={item.explanation} />
+              <Section title="我的理解" value={item.understanding} featured />
+              <Section title="个人例子" value={item.example} />
+              <Section title="来源" value={item.source} />
+              <section>
+                <h3>持续补充 <small>{supplements.length}</small></h3>
+                <div className="timeline">
+                  {supplements.map((supplement) => <div key={supplement.id}><time>{new Date(supplement.createdAt).toLocaleDateString('zh-CN')}</time><p>{supplement.content}</p><button className="text-button danger" onClick={() => knowledgeService.deleteSupplement(supplement.id)}>删除</button></div>)}
+                  {!supplements.length && <p className="muted">这里会保留理解继续生长的轨迹。</p>}
+                </div>
+                <form className="inline-form" onSubmit={addSupplement}><textarea value={supplementText} onChange={(event) => setSupplementText(event.target.value)} placeholder="最近又理解了什么？" required /><button className="button secondary"><Plus />添加补充</button></form>
+              </section>
+              <section>
+                <h3>知识关联 <small>{relatedLinks.length}</small></h3>
+                <div className="relation-list">
+                  {relatedLinks.map((link) => {
+                    const otherId = link.sourceId === item.id ? link.targetId : link.sourceId
+                    const other = items.find((value) => value.id === otherId)
+                    return <div key={link.id}><button onClick={() => other && navigate(`/domain/${other.domainId}?item=${other.id}`)}><span>{link.type}</span>{other?.title}<ArrowRight /></button><button className="icon-button danger" onClick={() => knowledgeService.deleteLink(link.id)} aria-label="删除关联"><Trash2 /></button></div>
+                  })}
+                </div>
+                <form className="relation-form" onSubmit={addRelation}>
+                  <select value={relationTarget} onChange={(event) => setRelationTarget(event.target.value)} required><option value="">选择另一个知识点</option>{items.filter((value) => value.id !== item.id).map((value) => <option value={value.id} key={value.id}>{domains.find((domainValue) => domainValue.id === value.domainId)?.name} · {value.title}</option>)}</select>
+                  <select value={relationType} onChange={(event) => setRelationType(event.target.value as RelationType)}>{RELATION_TYPES.map((type) => <option key={type}>{type}</option>)}</select>
+                  <button className="button secondary"><Link2 />建立关联</button>
+                </form>
+              </section>
+              {error && <p className="form-error" role="alert">{error}</p>}
+              <DeleteItem item={item} onDeleted={onClose} />
+            </article>
+          </Dialog.Content>
+        </Dialog.Portal>
+      </Dialog.Root>
+      {edit && <KnowledgeForm item={item} domains={domains} onClose={() => setEdit(false)} />}
+    </>
+  )
+}
+
+function Section({ title, value, featured }: { title: string; value: string; featured?: boolean }) {
+  return <section className={featured ? 'featured-section' : ''}><h3>{title}</h3><p className={!value ? 'muted' : ''}>{value || '还没有记录。'}</p></section>
+}
+
+function DeleteItem({ item, onDeleted }: { item: KnowledgeItem; onDeleted: () => void }) {
+  return <AlertDialog.Root><AlertDialog.Trigger className="text-button danger"><Trash2 />删除这个知识点</AlertDialog.Trigger><AlertDialog.Portal><AlertDialog.Overlay className="dialog-overlay" /><AlertDialog.Content className="alert-content"><AlertDialog.Title>删除“{item.title}”？</AlertDialog.Title><AlertDialog.Description>补充记录和关联会一起删除，且无法撤销。</AlertDialog.Description><div className="form-actions"><AlertDialog.Cancel className="button ghost">取消</AlertDialog.Cancel><AlertDialog.Action className="button danger-fill" onClick={async () => { await knowledgeService.deleteItem(item.id); onDeleted() }}>确认删除</AlertDialog.Action></div></AlertDialog.Content></AlertDialog.Portal></AlertDialog.Root>
+}
