@@ -32,7 +32,7 @@ export function DomainForm({ domain, onClose, onSaved }: { domain?: Domain; onCl
         <Dialog.Overlay className="dialog-overlay" />
         <Dialog.Content className="dialog-content">
           <Dialog.Title>{domain ? '编辑领域' : '新建知识领域'}</Dialog.Title>
-          <Dialog.Description>用一个清晰边界，收拢会长期补充的知识。</Dialog.Description>
+          <Dialog.Description className="sr-only">{domain ? '修改领域信息' : '创建领域'}</Dialog.Description>
           <Dialog.Close className="icon-button dialog-close"><X /></Dialog.Close>
           <form onSubmit={submit} className="form-stack">
             <label>领域名称<input autoFocus value={name} onChange={(event) => setName(event.target.value)} maxLength={30} placeholder="例如：行为经济学" /></label>

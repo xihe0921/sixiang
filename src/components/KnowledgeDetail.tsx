@@ -52,14 +52,13 @@ export function KnowledgeDetail({ item, domains, items, supplements, links, onCl
               <Section title="基本解释" value={item.explanation} />
               <Section title="我的理解" value={item.understanding} featured />
               <Section title="个人例子" value={item.example} />
-              <Section title="来源" value={item.source} />
               <section>
-                <h3>持续补充 <small>{supplements.length}</small></h3>
+                <h3>补充记录 <small>{supplements.length}</small></h3>
                 <div className="timeline">
                   {supplements.map((supplement) => <div key={supplement.id}><time>{new Date(supplement.createdAt).toLocaleDateString('zh-CN')}</time><p>{supplement.content}</p><button className="text-button danger" onClick={() => knowledgeService.deleteSupplement(supplement.id)}>删除</button></div>)}
-                  {!supplements.length && <p className="muted">这里会保留理解继续生长的轨迹。</p>}
+                  {!supplements.length && <p className="muted">暂无补充</p>}
                 </div>
-                <form className="inline-form" onSubmit={addSupplement}><textarea value={supplementText} onChange={(event) => setSupplementText(event.target.value)} placeholder="最近又理解了什么？" required /><button className="button secondary"><Plus />添加补充</button></form>
+                <form className="inline-form" onSubmit={addSupplement}><textarea value={supplementText} onChange={(event) => setSupplementText(event.target.value)} placeholder="添加补充…" required /><button className="button secondary"><Plus />添加补充</button></form>
               </section>
               <section>
                 <h3>知识关联 <small>{relatedLinks.length}</small></h3>
@@ -77,6 +76,7 @@ export function KnowledgeDetail({ item, domains, items, supplements, links, onCl
                 </form>
               </section>
               {error && <p className="form-error" role="alert">{error}</p>}
+              <footer className="archive-meta"><span>来源</span><p>{item.source || '暂无来源'}</p><time>最后更新于 {new Date(item.updatedAt).toLocaleDateString('zh-CN')}</time></footer>
               <DeleteItem item={item} onDeleted={onClose} />
             </article>
           </Dialog.Content>
@@ -88,7 +88,7 @@ export function KnowledgeDetail({ item, domains, items, supplements, links, onCl
 }
 
 function Section({ title, value, featured }: { title: string; value: string; featured?: boolean }) {
-  return <section className={featured ? 'featured-section' : ''}><h3>{title}</h3><p className={!value ? 'muted' : ''}>{value || '还没有记录。'}</p></section>
+  return <section className={featured ? 'featured-section' : ''}><h3>{title}</h3><p className={!value ? 'muted' : ''}>{value || '暂无内容'}</p></section>
 }
 
 function DeleteItem({ item, onDeleted }: { item: KnowledgeItem; onDeleted: () => void }) {
