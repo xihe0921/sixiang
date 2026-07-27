@@ -5,7 +5,7 @@ export const motionTokens = {
     normal: 180,
     panel: 220,
     focus: 280,
-    relation: 360,
+    relation: 280,
     entrance: 700,
   },
   easing: {

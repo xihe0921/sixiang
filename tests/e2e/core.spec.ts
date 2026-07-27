@@ -1,3 +1,4 @@
+import path from 'node:path'
 import { expect, test } from '@playwright/test'
 
 test.beforeEach(async ({ page, context }) => {
@@ -67,6 +68,7 @@ test('补充理解并建立跨领域关联', async ({ page }) => {
 })
 
 test('从搜索进入详情并编辑个人理解', async ({ page }) => {
+  const updatedUnderstanding = '判断一项行动，要把制度、关系和时间窗口一起放回现场。'
   await page.getByLabel('怎么称呼你？').fill('测试者')
   await page.getByRole('button', { name: /继续/ }).click()
   await page.getByRole('button', { name: /载入可编辑示例/ }).click()
@@ -74,10 +76,11 @@ test('从搜索进入详情并编辑个人理解', async ({ page }) => {
   await page.getByPlaceholder(/搜索知识/).fill('上下文窗口')
   await page.getByRole('dialog', { name: '搜索知识' }).getByRole('button', { name: /上下文窗口/ }).click()
   await page.getByRole('button', { name: '编辑知识' }).click()
-  await page.getByLabel('我的理解').fill('判断一项行动，要把制度、关系和时间窗口一起放回现场。')
+  await page.getByLabel('我的理解').fill(updatedUnderstanding)
   await page.getByRole('button', { name: '保存知识' }).click()
+  await expect(page.getByRole('dialog').getByText(updatedUnderstanding)).toBeVisible()
   await page.reload()
-  await expect(page.getByRole('dialog').getByText('判断一项行动，要把制度、关系和时间窗口一起放回现场。')).toBeVisible()
+  await expect(page.getByRole('dialog').getByText(updatedUnderstanding)).toBeVisible()
 })
 
 test('无效备份被拒绝且现有知识不变', async ({ page }) => {
@@ -110,8 +113,8 @@ test('编辑式知识花园支持折叠导航、双图谱和阅读密度', async
   await page.getByRole('button', { name: '紧凑' }).click()
   await expect.poll(() => page.evaluate(() => localStorage.getItem('sixiang-knowledge-density'))).toBe('compact')
   await page.getByRole('button', { name: '图谱视图' }).click()
-  await expect(page.getByRole('button', { name: '星群' })).toBeVisible()
-  await expect(page.getByRole('button', { name: '关系' })).toBeVisible()
+  await expect(page.getByRole('button', { name: '放大图谱' })).toBeVisible()
+  await expect(page.getByRole('button', { name: '回到领域中心' })).toBeVisible()
 })
 
 test('新建知识渐进展示补充字段', async ({ page }) => {
@@ -188,6 +191,109 @@ test('图谱聚焦分层并在关闭详情后恢复', async ({ page }) => {
   await expect(page.locator('.react-flow__node.focus-selected')).toHaveCount(0)
 })
 
+test('知识星群默认安静并在聚焦时只展示一阶跨域关系', async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 1000 })
+  await page.getByLabel('怎么称呼你？').fill('测试者')
+  await page.getByRole('button', { name: /继续/ }).click()
+  await page.getByRole('button', { name: /载入可编辑示例/ }).click()
+  await page.getByRole('link', { name: '行为经济学' }).click()
+  await page.getByRole('button', { name: '图谱视图' }).click()
+
+  const ownNodes = page.locator('.react-flow__node-knowledge')
+  await expect(ownNodes).toHaveCount(2)
+  const centers = await ownNodes.evaluateAll((nodes) => nodes.map((node) => {
+    const rect = node.getBoundingClientRect()
+    return { x: rect.x + rect.width / 2, y: rect.y + rect.height / 2 }
+  }))
+  expect(Math.abs(centers[0].y - centers[1].y)).toBeGreaterThan(100)
+  expect(await page.locator('.membership-edge').count()).toBe(2)
+  expect(await page.locator('.react-flow__node-externalKnowledge').count()).toBe(0)
+  expect(await page.locator('.react-flow__edge.edge-focused').count()).toBe(0)
+  expect(await page.getByRole('button', { name: /损失厌恶，属于行为经济学/ }).innerText()).toBe('损失厌恶')
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true)
+
+  await page.getByRole('button', { name: /损失厌恶，属于行为经济学/ }).click()
+  await expect(page.locator('.react-flow__node.focus-selected')).toHaveCount(1)
+  await expect(page.locator('.react-flow__node-externalKnowledge')).toHaveCount(1)
+  await expect(page.locator('.react-flow__node-externalKnowledge')).toContainText('社会学')
+  await expect(page.locator('.react-flow__edge.edge-focused')).toHaveCount(2)
+  await page.getByRole('button', { name: '关闭详情' }).click()
+  await expect(page.locator('.react-flow__node-externalKnowledge')).toHaveCount(0)
+  await expect(page.locator('.react-flow__edge.edge-focused')).toHaveCount(0)
+  await expect(page.locator('.membership-edge')).toHaveCount(2)
+
+  await page.setViewportSize({ width: 1024, height: 768 })
+  await expect.poll(async () => page.locator('.graph-canvas').evaluate((canvas) => {
+    const bounds = canvas.getBoundingClientRect()
+    return [...canvas.querySelectorAll<HTMLElement>('.react-flow__node')].flatMap((node) => {
+      const rect = node.getBoundingClientRect()
+      return rect.left >= bounds.left + 8 && rect.right <= bounds.right - 8 && rect.top >= bounds.top + 8 && rect.bottom <= bounds.bottom - 8
+        ? []
+        : [{ id: node.dataset.id, left: rect.left - bounds.left, right: bounds.right - rect.right, top: rect.top - bounds.top, bottom: bounds.bottom - rect.bottom }]
+    })
+  })).toEqual([])
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true)
+
+  await page.setViewportSize({ width: 390, height: 844 })
+  await expect.poll(async () => page.locator('.graph-canvas').evaluate((canvas) => {
+    const bounds = canvas.getBoundingClientRect()
+    return [...canvas.querySelectorAll<HTMLElement>('.react-flow__node')].flatMap((node) => {
+      const rect = node.getBoundingClientRect()
+      return rect.left >= bounds.left + 8 && rect.right <= bounds.right - 8 && rect.top >= bounds.top + 8 && rect.bottom <= bounds.bottom - 8
+        ? []
+        : [{ id: node.dataset.id, left: rect.left - bounds.left, right: bounds.right - rect.right, top: rect.top - bounds.top, bottom: bounds.bottom - rect.bottom }]
+    })
+  })).toEqual([])
+  const createButtonBounds = await page.getByRole('button', { name: '新建知识' }).evaluate((button) => {
+    const rect = button.getBoundingClientRect()
+    return { left: rect.left, right: rect.right }
+  })
+  expect(createButtonBounds.left).toBeGreaterThanOrEqual(0)
+  expect(createButtonBounds.right).toBeLessThanOrEqual(await page.evaluate(() => document.documentElement.clientWidth))
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true)
+  await page.screenshot({ path: path.resolve('docs/screenshots/graph-mobile.png'), fullPage: true })
+})
+
+test('知识星群在一到四个节点时保持多方向布局', async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 800 })
+  await page.getByLabel('怎么称呼你？').fill('测试者')
+  await page.getByRole('button', { name: /继续/ }).click()
+  await page.getByRole('button', { name: /从空白开始/ }).click()
+  await page.getByRole('button', { name: /创建领域/ }).click()
+  await page.getByLabel('领域名称').fill('测试星群')
+  await page.getByRole('button', { name: '保存领域' }).click()
+  await page.getByRole('button', { name: '图谱视图' }).click()
+  await expect(page.locator('.react-flow__node-domain')).toHaveCount(1)
+
+  for (const [index, title] of ['节点一', '节点二', '节点三', '节点四'].entries()) {
+    await page.getByRole('button', { name: '新建知识' }).click()
+    await page.getByLabel('知识点名称').fill(title)
+    await page.getByLabel('我的理解').fill(`${title}的测试理解`)
+    await page.getByRole('button', { name: '保存知识' }).click()
+    await expect(page.locator('.react-flow__node-knowledge')).toHaveCount(index + 1)
+    const geometry = await page.locator('.graph-canvas').evaluate((canvas) => {
+      const domainRect = canvas.querySelector('.react-flow__node-domain')!.getBoundingClientRect()
+      const center = { x: domainRect.x + domainRect.width / 2, y: domainRect.y + domainRect.height / 2 }
+      const points = [...canvas.querySelectorAll('.react-flow__node-knowledge')].map((node) => {
+        const rect = node.getBoundingClientRect()
+        return { x: rect.x + rect.width / 2, y: rect.y + rect.height / 2 }
+      })
+      return { center, points }
+    })
+    if (index === 0) {
+      expect(Math.abs(geometry.points[0].y - geometry.center.y)).toBeGreaterThan(30)
+    }
+    if (index === 1) {
+      expect(Math.abs(geometry.points[0].y - geometry.points[1].y)).toBeGreaterThan(80)
+      expect(Math.sign(geometry.points[0].x - geometry.center.x)).not.toBe(Math.sign(geometry.points[1].x - geometry.center.x))
+    }
+    if (index >= 2) {
+      const directions = new Set(geometry.points.map((point) => `${point.x >= geometry.center.x ? 'r' : 'l'}${point.y >= geometry.center.y ? 'b' : 't'}`))
+      expect(directions.size).toBeGreaterThanOrEqual(index === 2 ? 3 : 4)
+    }
+  }
+})
+
 test('关联漫游保持详情并支持浏览器返回', async ({ page }) => {
   await page.getByLabel('怎么称呼你？').fill('测试者')
   await page.getByRole('button', { name: /继续/ }).click()
@@ -233,15 +339,19 @@ test('评审改进：首页、图谱、搜索和领域信息层级清晰', async
   await page.getByRole('button', { name: /继续/ }).click()
   await page.getByRole('button', { name: /载入可编辑示例/ }).click()
   await expect(page.getByRole('heading', { level: 1, name: '你好，测试者' })).toBeVisible()
-  await expect(page.getByRole('button', { name: /记下一条理解/ })).toBeVisible()
+  await expect(page.getByRole('button', { name: '添加领域' })).toBeVisible()
+  await expect(page.getByRole('button', { name: /记下一条理解/ })).toHaveCount(0)
+  await expect(page.getByLabel('知识统计')).toBeVisible()
   await expect(page.getByText(/点击知识点查看/)).toBeVisible()
-  await expect(page.getByLabel('图谱图例')).toContainText('相关')
+  await expect(page.getByRole('button', { name: '放大图谱' })).toBeVisible()
   await expect(page.locator('.recent-growth .domain-dot').first()).toBeVisible()
   await page.getByRole('button', { name: /搜索知识/ }).click()
   await expect(page.getByText('最近更新')).toBeVisible()
   await expect(page.getByText(/↑↓ 选择/)).toBeVisible()
   await page.keyboard.press('Escape')
   await page.getByRole('link', { name: '行为经济学' }).click()
+  await expect(page.locator('.domain-header').getByText('2 个知识点', { exact: true })).toBeVisible()
+  await expect(page.locator('.domain-title-row .domain-description + button[aria-label="编辑领域"]')).toBeVisible()
   await expect(page.locator('.domain-grid .card-domain')).toHaveCount(0)
 })
 

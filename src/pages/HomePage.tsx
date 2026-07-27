@@ -7,7 +7,6 @@ import { buildGlobalGraph } from '../graph/graphData'
 import { KnowledgeGraph } from '../components/KnowledgeGraph'
 import { DomainForm } from '../components/DomainForm'
 import { KnowledgeDetail } from '../components/KnowledgeDetail'
-import { KnowledgeForm } from '../components/KnowledgeForm'
 import { shouldPlaySessionEntrance } from '../motion/motionState'
 
 export function HomePage() {
@@ -15,7 +14,6 @@ export function HomePage() {
   const navigate = useNavigate()
   const [params, setParams] = useSearchParams()
   const [domainForm, setDomainForm] = useState(false)
-  const [knowledgeForm, setKnowledgeForm] = useState(false)
   const [playEntrance] = useState(() => shouldPlaySessionEntrance())
   const stats = data ? getStatistics(data) : null
   const selectedId = params.get('item')
@@ -31,7 +29,7 @@ export function HomePage() {
           <h1>你好，{data.profile?.name}</h1>
           <p>{data.profile?.bio || '把自己的理解放在这里，慢慢看见它们互相照亮。'}</p>
         </div>
-        {Boolean((stats?.knowledgeItems ?? 0) + (stats?.domains ?? 0) + (stats?.links ?? 0)) && <div className="home-actions"><button className="button primary" onClick={() => setKnowledgeForm(true)}><Plus />记下一条理解</button><p className="home-stats" aria-label="知识统计"><span>{stats?.knowledgeItems ?? 0} 知识点</span><i>·</i><span>{stats?.domains ?? 0} 领域</span><i>·</i><span>{stats?.links ?? 0} 关联</span></p></div>}
+        {Boolean((stats?.knowledgeItems ?? 0) + (stats?.domains ?? 0) + (stats?.links ?? 0)) && <div className="home-actions"><p className="home-stats" aria-label="知识统计"><span><strong>{stats?.knowledgeItems ?? 0}</strong>知识点</span><i>·</i><span><strong>{stats?.domains ?? 0}</strong>领域</span><i>·</i><span><strong>{stats?.links ?? 0}</strong>关联</span></p></div>}
       </section>
       {!data.domains.length ? <section className="first-domain"><span><Sparkles /></span><h2>还没有领域</h2><p>先创建一个领域，再记录知识点。</p><button className="button primary" onClick={() => setDomainForm(true)}><Plus />创建领域</button></section> : (
         <>
@@ -47,7 +45,6 @@ export function HomePage() {
       )}
       </div>
       {domainForm && <DomainForm onClose={() => setDomainForm(false)} onSaved={(domain) => navigate(`/domain/${domain.id}`)} />}
-      {knowledgeForm && <KnowledgeForm domains={data.domains} onClose={() => setKnowledgeForm(false)} onSaved={(item) => navigate(`/domain/${item.domainId}?item=${item.id}`)} />}
       {selected && <KnowledgeDetail item={selected} domains={data.domains} items={data.items} supplements={data.supplements.filter((value) => value.knowledgeItemId === selected.id)} links={data.links} onClose={() => setParams({})} />}
     </>
   )

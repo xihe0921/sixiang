@@ -15,7 +15,7 @@ export function DomainPage() {
   const navigate = useNavigate()
   const [params, setParams] = useSearchParams()
   const [view, setView] = useState<'cards' | 'graph'>('cards')
-  const [layout, setLayout] = useState<'constellation' | 'relations'>('constellation')
+  const [viewportWidth, setViewportWidth] = useState(() => typeof window === 'undefined' ? 1440 : window.innerWidth)
   const [density, setDensity] = useState<'comfortable' | 'compact'>(() => localStorage.getItem('sixiang-knowledge-density') === 'compact' ? 'compact' : 'comfortable')
   const [domainForm, setDomainForm] = useState(false)
   const [knowledgeForm, setKnowledgeForm] = useState(false)
@@ -25,7 +25,12 @@ export function DomainPage() {
   const items = data?.items.filter((value) => value.domainId === domainId) ?? []
   const selectedId = params.get('item')
   const locatePulse = params.get('locate') === '1'
-  const graph = useMemo(() => domain && data ? buildDomainGraph(domain, data.items, data.links, { mode: layout, selectedId, domains: data.domains }) : { nodes: [], edges: [] }, [domain, data, layout, selectedId])
+  const graph = useMemo(() => domain && data ? buildDomainGraph(domain, data.items, data.links, { selectedId, domains: data.domains, supplements: data.supplements, viewportWidth }) : { nodes: [], edges: [], center: { x: 420, y: 320 } }, [domain, data, selectedId, viewportWidth])
+  useEffect(() => {
+    const updateViewport = () => setViewportWidth(window.innerWidth)
+    window.addEventListener('resize', updateViewport)
+    return () => window.removeEventListener('resize', updateViewport)
+  }, [])
   useEffect(() => {
     if (view === 'cards' && selectedId) document.querySelector(`[data-knowledge-id="${selectedId}"]`)?.scrollIntoView({ block: 'center', behavior: 'smooth' })
   }, [view, selectedId])
@@ -47,17 +52,16 @@ export function DomainPage() {
     <>
       <header className="domain-header" style={{ '--domain-color': domain.color } as React.CSSProperties}>
         <div className="domain-symbol">{domain.icon}</div>
-        <div><span className="domain-title-row"><h1>{domain.name}</h1><button className="icon-button" onClick={() => setDomainForm(true)} aria-label="编辑领域"><Pencil /></button></span><p>{domain.description || '暂无介绍'}</p></div>
+        <div className="domain-identity"><span className="domain-title-row"><h1>{domain.name}</h1><span className="domain-description">{domain.description || '暂无介绍'}</span><button className="icon-button" onClick={() => setDomainForm(true)} aria-label="编辑领域"><Pencil /></button></span></div>
+        <div className="domain-actions"><span className="domain-count">{items.length} 个知识点</span><button className="button primary" onClick={() => setKnowledgeForm(true)}><Plus />新建知识</button></div>
       </header>
-      {items.length > 0 && <div className="domain-toolbar">
+      <div className="domain-toolbar">
         <div className="segmented"><button className={view === 'cards' ? 'active' : ''} onClick={() => setView('cards')}><Grid2X2 />普通视图</button><button className={view === 'graph' ? 'active' : ''} onClick={() => setView('graph')}><Network />图谱视图</button></div>
-        {view === 'cards' ? <div className="text-segmented" aria-label="阅读密度"><button className={density === 'comfortable' ? 'active' : ''} onClick={() => chooseDensity('comfortable')}>舒展</button><button className={density === 'compact' ? 'active' : ''} onClick={() => chooseDensity('compact')}>紧凑</button></div> : <div className="text-segmented" aria-label="图谱布局"><button className={layout === 'constellation' ? 'active' : ''} onClick={() => setLayout('constellation')}>星群</button><button className={layout === 'relations' ? 'active' : ''} disabled={!selectedId} onClick={() => setLayout('relations')}>关系</button></div>}
-        <span>{items.length} 个知识点</span>
-        <button className="button primary" onClick={() => setKnowledgeForm(true)}><Plus />新建知识</button>
-      </div>}
-      {!items.length ? <section className="domain-empty"><span style={{ color: domain.color }}>{domain.icon}</span><h2>还没有知识点</h2><p>记录第一个知识点。</p><button className="button primary" onClick={() => setKnowledgeForm(true)}><Plus />新建知识</button></section> : view === 'cards' ? (
+        {view === 'cards' && items.length > 0 && <div className="text-segmented" aria-label="阅读密度"><button className={density === 'comfortable' ? 'active' : ''} onClick={() => chooseDensity('comfortable')}>舒展</button><button className={density === 'compact' ? 'active' : ''} onClick={() => chooseDensity('compact')}>紧凑</button></div>}
+      </div>
+      {view === 'graph' ? <div className="view-content-enter graph-view"><KnowledgeGraph {...graph} label={`${domain.name}知识图`} selectedId={selectedId} newNodeId={newItemId} newEdgeId={newEdgeId} locatePulse={locatePulse} onNodeClick={(id, kind) => kind === 'knowledge' && setParams({ item: id })} onCanvasClick={() => setParams({})} /></div> : !items.length ? <section className="domain-empty"><span style={{ color: domain.color }}>{domain.icon}</span><h2>还没有知识点</h2><p>记录第一个知识点。</p><button className="button primary" onClick={() => setKnowledgeForm(true)}><Plus />新建知识</button></section> : (
         <div className={`knowledge-grid domain-grid density-${density} view-content-enter`}>{items.map((item) => <KnowledgeCard key={item.id} item={item} domain={domain} showDomain={false} selected={selectedId === item.id} entering={newItemId === item.id} located={locatePulse && selectedId === item.id} supplementCount={data.supplements.filter((value) => value.knowledgeItemId === item.id).length} relationCount={data.links.filter((value) => value.sourceId === item.id || value.targetId === item.id).length} onClick={() => setParams({ item: item.id })} />)}</div>
-      ) : <div className="view-content-enter"><KnowledgeGraph {...graph} label={`${domain.name}知识图`} selectedId={selectedId} newNodeId={newItemId} newEdgeId={newEdgeId} locatePulse={locatePulse} onNodeClick={(id, kind) => kind === 'knowledge' && setParams({ item: id })} onCanvasClick={() => setParams({})} /></div>}
+      )}
       {domainForm && <DomainForm domain={domain} onClose={() => setDomainForm(false)} onDeleted={() => navigate('/')} />}
       {knowledgeForm && <KnowledgeForm domains={data.domains} defaultDomainId={domain.id} onClose={() => setKnowledgeForm(false)} onSaved={(item) => setNewItemId(item.id)} />}
       {selected && <KnowledgeDetail item={selected} domains={data.domains} items={data.items} supplements={data.supplements.filter((value) => value.knowledgeItemId === selected.id)} links={data.links} onRelationCreated={(id) => setNewEdgeId(id)} onClose={() => setParams({})} />}

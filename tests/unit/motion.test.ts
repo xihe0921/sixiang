@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest'
+import { getGraphMotionPolicy, graphTokens } from '../../src/design/graphTokens'
 import { motionTokens } from '../../src/design/motion'
 import { buildFocusState, shouldPlaySessionEntrance } from '../../src/motion/motionState'
 
@@ -16,7 +17,7 @@ describe('认知生长动效状态', () => {
       normal: 180,
       panel: 220,
       focus: 280,
-      relation: 360,
+      relation: 280,
       entrance: 700,
     })
   })
@@ -37,5 +38,21 @@ describe('认知生长动效状态', () => {
     }
     expect(shouldPlaySessionEntrance(store)).toBe(true)
     expect(shouldPlaySessionEntrance(store)).toBe(false)
+  })
+
+  it('知识星群使用克制的聚焦和关系显现节奏', () => {
+    expect(graphTokens.motion.focus).toBeGreaterThanOrEqual(220)
+    expect(graphTokens.motion.focus).toBeLessThanOrEqual(280)
+    expect(graphTokens.motion.relation).toBeGreaterThanOrEqual(240)
+    expect(graphTokens.motion.relation).toBeLessThanOrEqual(320)
+  })
+
+  it('减少动态效果时取消缩放、路径绘制和长距离平滑移动', () => {
+    expect(getGraphMotionPolicy(true)).toEqual({
+      focusScale: 1,
+      drawRelationPath: false,
+      viewportDuration: 0,
+      fadeDuration: 120,
+    })
   })
 })

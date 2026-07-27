@@ -4,6 +4,7 @@ import { BookOpen, ChevronDown, ChevronLeft, ChevronRight, Home, Menu, Plus, Sea
 import { type ReactNode, useEffect, useRef, useState } from 'react'
 import { Link, NavLink, useLocation, useNavigate } from 'react-router-dom'
 import { useKnowledgeData } from '../hooks/useKnowledgeData'
+import { isDomainRoute } from '../routing/pageRoutes'
 import { searchKnowledge } from '../services/searchService'
 import { DomainForm } from './DomainForm'
 import { KnowledgeForm } from './KnowledgeForm'
@@ -18,6 +19,7 @@ export function AppShell({ children }: { children: ReactNode }) {
   const data = useKnowledgeData()
   const location = useLocation()
   const navigate = useNavigate()
+  const domainPage = isDomainRoute(location.pathname)
 
   useEffect(() => {
     const handler = (event: KeyboardEvent) => {
@@ -71,7 +73,7 @@ export function AppShell({ children }: { children: ReactNode }) {
               <span className="domain-dot" style={{ background: domain.color }} /><span>{domain.name}</span>
             </NavLink>
           ))}
-          {!data?.domains.length && <button className="nav-empty-action" onClick={() => setDomainOpen(true)}><Plus />创建第一个领域</button>}
+          <button className="nav-add-domain" onClick={() => setDomainOpen(true)}><Plus /><span>{data?.domains.length ? '添加领域' : '创建第一个领域'}</span></button>
         </nav>
         <div className="sidebar-bottom">
           <NavLink to="/settings" aria-label="数据与设置" title="数据与设置"><Settings /><span>数据与设置</span></NavLink>
@@ -79,18 +81,20 @@ export function AppShell({ children }: { children: ReactNode }) {
       </aside>
       {mobileOpen && <button className="drawer-scrim" aria-label="关闭导航" onClick={() => setMobileOpen(false)} />}
       <main className="main-column">
-        <header className="topbar">
+        <header className={`topbar${domainPage ? ' domain-page-topbar' : ''}`}>
           <button className="icon-button mobile-only" onClick={() => setMobileOpen(true)} aria-label="打开导航"><Menu /></button>
-          <button className="search-trigger" onClick={() => setSearchOpen(true)}><Search />搜索知识 <kbd>Ctrl K</kbd></button>
-          <button className="button secondary topbar-domain-button" onClick={() => setDomainOpen(true)}><Plus />新建领域</button>
-          <span className="topbar-create-desktop"><button className="button primary" onClick={() => setCreateOpen(true)} disabled={!data?.domains.length} title={!data?.domains.length ? '先创建领域，就能记录知识' : undefined}><Plus />新建知识</button>{!data?.domains.length && <small>先创建领域，就能记录知识</small>}</span>
-          <DropdownMenu.Root>
-            <DropdownMenu.Trigger className="button primary topbar-create-mobile" aria-label="新建"><Plus /><span>新建</span><ChevronDown /></DropdownMenu.Trigger>
-            <DropdownMenu.Portal><DropdownMenu.Content className="create-menu" align="end">
-              <DropdownMenu.Item disabled={!data?.domains.length} onSelect={() => setCreateOpen(true)}>新建知识 {!data?.domains.length && <small>请先创建领域</small>}</DropdownMenu.Item>
-              <DropdownMenu.Item onSelect={() => setDomainOpen(true)}>新建领域</DropdownMenu.Item>
-            </DropdownMenu.Content></DropdownMenu.Portal>
-          </DropdownMenu.Root>
+          {!domainPage && <>
+            <button className="search-trigger" onClick={() => setSearchOpen(true)}><Search />搜索知识 <kbd>Ctrl K</kbd></button>
+            <button className="button secondary topbar-domain-button" onClick={() => setDomainOpen(true)}><Plus />新建领域</button>
+            <span className="topbar-create-desktop"><button className="button primary" onClick={() => setCreateOpen(true)} disabled={!data?.domains.length} title={!data?.domains.length ? '先创建领域，就能记录知识' : undefined}><Plus />新建知识</button>{!data?.domains.length && <small>先创建领域，就能记录知识</small>}</span>
+            <DropdownMenu.Root>
+              <DropdownMenu.Trigger className="button primary topbar-create-mobile" aria-label="新建"><Plus /><span>新建</span><ChevronDown /></DropdownMenu.Trigger>
+              <DropdownMenu.Portal><DropdownMenu.Content className="create-menu" align="end">
+                <DropdownMenu.Item disabled={!data?.domains.length} onSelect={() => setCreateOpen(true)}>新建知识 {!data?.domains.length && <small>请先创建领域</small>}</DropdownMenu.Item>
+                <DropdownMenu.Item onSelect={() => setDomainOpen(true)}>新建领域</DropdownMenu.Item>
+              </DropdownMenu.Content></DropdownMenu.Portal>
+            </DropdownMenu.Root>
+          </>}
         </header>
         <div className="page-frame">{children}</div>
       </main>
@@ -127,7 +131,7 @@ function SearchOverlay({ onClose, data }: { onClose: () => void; data: NonNullab
         }}>
           <Dialog.Title className="sr-only">搜索知识</Dialog.Title>
           <Dialog.Description className="sr-only">输入关键词，在全部领域中查找知识点。</Dialog.Description>
-          <div className="search-input"><Search /><input ref={input} value={query} onChange={(event) => setQuery(event.target.value)} placeholder="搜索知识…" /><Dialog.Close className="icon-button" aria-label="关闭"><X /></Dialog.Close></div>
+          <div className="search-input"><Search /><Dialog.Close className="icon-button" aria-label="关闭"><X /></Dialog.Close><input ref={input} value={query} onChange={(event) => setQuery(event.target.value)} placeholder="搜索知识…" /></div>
           <div className="search-results">
             {!query && <div className="search-recent"><h2>最近更新</h2>{recent.map((item) => <button key={item.id} onClick={() => { navigate(`/domain/${item.domainId}?item=${item.id}`); onClose() }}><span>{item.title}</span><small>{data.domains.find((domain) => domain.id === item.domainId)?.name}</small></button>)}</div>}
             {query && !results.length && <div className="search-hint"><BookOpen />没有找到“{query}”<small>试试更短的关键词</small></div>}

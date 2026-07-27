@@ -36,17 +36,19 @@ describe('核心纯函数', () => {
   })
 
   it('领域星群包含中心节点并把跨领域关联放在外围', () => {
-    const graph = buildDomainGraph(domain, [...items, crossDomainItem], links, { domains: [domain, otherDomain] })
+    const graph = buildDomainGraph(domain, [...items, crossDomainItem], links, { selectedId: 'k1', domains: [domain, otherDomain] })
     expect(graph.nodes.some((node) => node.id === 'domain:d1')).toBe(true)
     expect(graph.nodes.find((node) => node.id === 'domain:d1')?.data.interactive).toBe(false)
     expect(graph.nodes.find((node) => node.id === 'k3')?.data.external).toBe(true)
     expect(graph.nodes.find((node) => node.id === 'k3')?.data.domainName).toBe('社会学')
   })
 
-  it('关系布局只保留选中节点的两阶上下文', () => {
-    const graph = buildDomainGraph(domain, [...items, crossDomainItem], links, { mode: 'relations', selectedId: 'k2', domains: [domain, otherDomain] })
-    expect(graph.nodes.find((node) => node.id === 'k2')?.position).toEqual({ x: 360, y: 250 })
+  it('聚焦只保留选中节点的一阶关系且不重排本域节点', () => {
+    const defaultGraph = buildDomainGraph(domain, [...items, crossDomainItem], links, { domains: [domain, otherDomain] })
+    const graph = buildDomainGraph(domain, [...items, crossDomainItem], links, { selectedId: 'k1', domains: [domain, otherDomain] })
+    expect(graph.nodes.find((node) => node.id === 'k1')?.position).toEqual(defaultGraph.nodes.find((node) => node.id === 'k1')?.position)
     expect(graph.nodes.map((node) => node.id)).toContain('k3')
+    expect(graph.edges.filter((edge) => edge.data?.kind === 'relation')).toHaveLength(2)
   })
 
   it('标题匹配优先于正文匹配', () => {
