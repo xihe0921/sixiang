@@ -8,54 +8,56 @@ import type { Domain, KnowledgeItem, KnowledgeLink, RelationType, Supplement } f
 import { RELATION_TYPES } from '../types'
 import { KnowledgeForm } from './KnowledgeForm'
 
-export function KnowledgeDetail({ item, domains, items, supplements, links, onClose }: {
+export function KnowledgeDetail({ item, domains, items, supplements, links, onClose, onRelationCreated }: {
   item: KnowledgeItem
   domains: Domain[]
   items: KnowledgeItem[]
   supplements: Supplement[]
   links: KnowledgeLink[]
   onClose: () => void
+  onRelationCreated?: (id: string) => void
 }) {
   const [edit, setEdit] = useState(false)
   const [supplementText, setSupplementText] = useState('')
   const [relationTarget, setRelationTarget] = useState('')
   const [relationType, setRelationType] = useState<RelationType>('相关')
   const [error, setError] = useState('')
+  const [newSupplementId, setNewSupplementId] = useState<string | null>(null)
   const navigate = useNavigate()
   const domain = domains.find((value) => value.id === item.domainId)
   const relatedLinks = links.filter((link) => link.sourceId === item.id || link.targetId === item.id)
 
   const addSupplement = async (event: FormEvent) => {
     event.preventDefault()
-    try { await knowledgeService.addSupplement(item.id, supplementText); setSupplementText('') }
+    try { const supplement = await knowledgeService.addSupplement(item.id, supplementText); setNewSupplementId(supplement.id); setSupplementText('') }
     catch (reason) { setError(reason instanceof Error ? reason.message : '保存失败。') }
   }
   const addRelation = async (event: FormEvent) => {
     event.preventDefault()
-    try { await knowledgeService.addLink(item.id, relationTarget, relationType); setRelationTarget('') }
+    try { const link = await knowledgeService.addLink(item.id, relationTarget, relationType); onRelationCreated?.(link.id); setRelationTarget('') }
     catch (reason) { setError(reason instanceof Error ? reason.message : '保存失败。') }
   }
 
   return (
     <>
-      <Dialog.Root open onOpenChange={(open) => !open && onClose()}>
+      <Dialog.Root open modal={false} onOpenChange={(open) => !open && onClose()}>
         <Dialog.Portal>
           <Dialog.Overlay className="sheet-overlay" />
-          <Dialog.Content className="detail-sheet">
+          <Dialog.Content className="detail-sheet" onInteractOutside={(event) => event.preventDefault()}>
             <div className="sheet-topline">
               <span style={{ color: domain?.color }}>{domain?.icon} {domain?.name}</span>
-              <div><button className="icon-button" onClick={() => setEdit(true)} aria-label="编辑知识"><Edit3 /></button><Dialog.Close className="icon-button"><X /></Dialog.Close></div>
+              <div><button className="icon-button" onClick={() => setEdit(true)} aria-label="编辑知识"><Edit3 /></button><Dialog.Close className="icon-button" aria-label="关闭详情"><X /></Dialog.Close></div>
             </div>
             <Dialog.Title>{item.title}</Dialog.Title>
             <Dialog.Description className="sr-only">知识详情</Dialog.Description>
-            <article className="reading-view">
+            <article className="reading-view detail-content-enter" key={item.id}>
               <Section title="基本解释" value={item.explanation} />
               <Section title="我的理解" value={item.understanding} featured />
               <Section title="个人例子" value={item.example} />
               <section>
                 <h3>补充记录 <small>{supplements.length}</small></h3>
                 <div className="timeline">
-                  {supplements.map((supplement) => <div key={supplement.id}><time>{new Date(supplement.createdAt).toLocaleDateString('zh-CN')}</time><p>{supplement.content}</p><button className="text-button danger" onClick={() => knowledgeService.deleteSupplement(supplement.id)}>删除</button></div>)}
+                  {[...supplements].sort((a, b) => b.createdAt.localeCompare(a.createdAt)).map((supplement) => <div className={supplement.id === newSupplementId ? 'supplement-entering' : ''} key={supplement.id}><time>{supplement.id === newSupplementId ? '刚刚' : new Date(supplement.createdAt).toLocaleDateString('zh-CN')}</time><p>{supplement.content}</p><button className="text-button danger" onClick={() => knowledgeService.deleteSupplement(supplement.id)}>删除</button></div>)}
                   {!supplements.length && <p className="muted">暂无补充</p>}
                 </div>
                 <form className="inline-form" onSubmit={addSupplement}><textarea value={supplementText} onChange={(event) => setSupplementText(event.target.value)} placeholder="添加补充…" required /><button className="button secondary"><Plus />添加补充</button></form>

@@ -67,25 +67,38 @@ export function AppShell({ children }: { children: ReactNode }) {
       </main>
       {searchOpen && data && <SearchOverlay onClose={() => setSearchOpen(false)} data={data} />}
       {domainOpen && <DomainForm onClose={() => setDomainOpen(false)} onSaved={(domain) => navigate(`/domain/${domain.id}`)} />}
-      {createOpen && data?.domains.length ? <KnowledgeForm domains={data.domains} onClose={() => setCreateOpen(false)} /> : null}
+      {createOpen && data?.domains.length ? <KnowledgeForm domains={data.domains} onClose={() => setCreateOpen(false)} onSaved={(item) => navigate(`/domain/${item.domainId}?item=${item.id}`)} /> : null}
     </div>
   )
 }
 
 function SearchOverlay({ onClose, data }: { onClose: () => void; data: NonNullable<ReturnType<typeof useKnowledgeData>> }) {
   const [query, setQuery] = useState('')
+  const [activeIndex, setActiveIndex] = useState(0)
   const input = useRef<HTMLInputElement>(null)
   const navigate = useNavigate()
   const results = searchKnowledge(query, data.items, data.domains)
   useEffect(() => input.current?.focus(), [])
+  useEffect(() => setActiveIndex(0), [query])
+  const openResult = (index: number) => {
+    const result = results[index]
+    if (!result) return
+    navigate(`/domain/${result.item.domainId}?item=${result.item.id}&locate=1`)
+    onClose()
+  }
   return (
-    <div className="overlay" role="presentation" onMouseDown={(event) => event.target === event.currentTarget && onClose()}>
+    <div className="overlay" role="presentation" onMouseDown={(event) => event.target === event.currentTarget && onClose()} onKeyDown={(event) => {
+      if (event.key === 'Escape') onClose()
+      if (event.key === 'ArrowDown') { event.preventDefault(); setActiveIndex((value) => Math.min(results.length - 1, value + 1)) }
+      if (event.key === 'ArrowUp') { event.preventDefault(); setActiveIndex((value) => Math.max(0, value - 1)) }
+      if (event.key === 'Enter' && results.length) { event.preventDefault(); openResult(activeIndex) }
+    }}>
       <section className="search-dialog" role="dialog" aria-modal="true" aria-label="搜索知识">
         <div className="search-input"><Search /><input ref={input} value={query} onChange={(event) => setQuery(event.target.value)} placeholder="搜索知识…" /><button className="icon-button" onClick={onClose} aria-label="关闭"><X /></button></div>
         <div className="search-results">
           {!query && <div className="search-hint">输入关键词</div>}
           {query && !results.length && <div className="search-hint"><BookOpen />没有找到“{query}”<small>试试更短的关键词</small></div>}
-          {results.map((result) => <button key={result.item.id} onClick={() => { navigate(`/domain/${result.item.domainId}?item=${result.item.id}`); onClose() }}>
+          {results.map((result, index) => <button className={index === activeIndex ? 'active' : ''} aria-selected={index === activeIndex} key={result.item.id} onMouseEnter={() => setActiveIndex(index)} onClick={() => openResult(index)}>
             <span>{result.item.title}<small>{result.domain?.name}</small></span><em>{result.excerpt}</em>
           </button>)}
         </div>

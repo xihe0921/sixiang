@@ -19,13 +19,26 @@ export function DomainPage() {
   const [density, setDensity] = useState<'comfortable' | 'compact'>(() => localStorage.getItem('sixiang-knowledge-density') === 'compact' ? 'compact' : 'comfortable')
   const [domainForm, setDomainForm] = useState(false)
   const [knowledgeForm, setKnowledgeForm] = useState(false)
+  const [newItemId, setNewItemId] = useState<string | null>(null)
+  const [newEdgeId, setNewEdgeId] = useState<string | null>(null)
   const domain = data?.domains.find((value) => value.id === domainId)
   const items = data?.items.filter((value) => value.domainId === domainId) ?? []
   const selectedId = params.get('item')
+  const locatePulse = params.get('locate') === '1'
   const graph = useMemo(() => domain && data ? buildDomainGraph(domain, data.items, data.links, { mode: layout, selectedId, domains: data.domains }) : { nodes: [], edges: [] }, [domain, data, layout, selectedId])
   useEffect(() => {
     if (view === 'cards' && selectedId) document.querySelector(`[data-knowledge-id="${selectedId}"]`)?.scrollIntoView({ block: 'center', behavior: 'smooth' })
   }, [view, selectedId])
+  useEffect(() => {
+    if (!locatePulse || !selectedId) return
+    const timer = window.setTimeout(() => setParams({ item: selectedId }, { replace: true }), 500)
+    return () => window.clearTimeout(timer)
+  }, [locatePulse, selectedId, setParams])
+  useEffect(() => {
+    if (!newItemId && !newEdgeId) return
+    const timer = window.setTimeout(() => { setNewItemId(null); setNewEdgeId(null) }, 700)
+    return () => window.clearTimeout(timer)
+  }, [newItemId, newEdgeId])
   const chooseDensity = (value: 'comfortable' | 'compact') => { setDensity(value); localStorage.setItem('sixiang-knowledge-density', value) }
   if (!data) return <div className="page-loading">正在打开领域…</div>
   if (!domain) return <section className="not-found"><h1>没有找到这个领域</h1><button className="button primary" onClick={() => navigate('/')}>返回总览</button></section>
@@ -44,11 +57,11 @@ export function DomainPage() {
         <button className="button primary" onClick={() => setKnowledgeForm(true)}><Plus />新建知识</button>
       </div>
       {!items.length ? <section className="domain-empty"><span style={{ color: domain.color }}>{domain.icon}</span><h2>还没有知识点</h2><p>记录第一个知识点。</p><button className="button primary" onClick={() => setKnowledgeForm(true)}><Plus />新建知识</button></section> : view === 'cards' ? (
-        <div className={`knowledge-grid domain-grid density-${density}`}>{items.map((item) => <KnowledgeCard key={item.id} item={item} domain={domain} selected={selectedId === item.id} supplementCount={data.supplements.filter((value) => value.knowledgeItemId === item.id).length} relationCount={data.links.filter((value) => value.sourceId === item.id || value.targetId === item.id).length} onClick={() => setParams({ item: item.id })} />)}</div>
-      ) : <KnowledgeGraph {...graph} label={`${domain.name}知识图`} selectedId={selectedId} onNodeClick={(id, kind) => kind === 'knowledge' && setParams({ item: id })} onCanvasClick={() => setParams({})} />}
+        <div className={`knowledge-grid domain-grid density-${density} view-content-enter`}>{items.map((item) => <KnowledgeCard key={item.id} item={item} domain={domain} selected={selectedId === item.id} entering={newItemId === item.id} located={locatePulse && selectedId === item.id} supplementCount={data.supplements.filter((value) => value.knowledgeItemId === item.id).length} relationCount={data.links.filter((value) => value.sourceId === item.id || value.targetId === item.id).length} onClick={() => setParams({ item: item.id })} />)}</div>
+      ) : <div className="view-content-enter"><KnowledgeGraph {...graph} label={`${domain.name}知识图`} selectedId={selectedId} newNodeId={newItemId} newEdgeId={newEdgeId} locatePulse={locatePulse} onNodeClick={(id, kind) => kind === 'knowledge' && setParams({ item: id })} onCanvasClick={() => setParams({})} /></div>}
       {domainForm && <DomainForm domain={domain} onClose={() => setDomainForm(false)} />}
-      {knowledgeForm && <KnowledgeForm domains={data.domains} defaultDomainId={domain.id} onClose={() => setKnowledgeForm(false)} />}
-      {selected && <KnowledgeDetail item={selected} domains={data.domains} items={data.items} supplements={data.supplements.filter((value) => value.knowledgeItemId === selected.id)} links={data.links} onClose={() => setParams({})} />}
+      {knowledgeForm && <KnowledgeForm domains={data.domains} defaultDomainId={domain.id} onClose={() => setKnowledgeForm(false)} onSaved={(item) => setNewItemId(item.id)} />}
+      {selected && <KnowledgeDetail item={selected} domains={data.domains} items={data.items} supplements={data.supplements.filter((value) => value.knowledgeItemId === selected.id)} links={data.links} onRelationCreated={(id) => setNewEdgeId(id)} onClose={() => setParams({})} />}
     </>
   )
 }

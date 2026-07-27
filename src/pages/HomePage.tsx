@@ -7,12 +7,14 @@ import { buildGlobalGraph } from '../graph/graphData'
 import { KnowledgeGraph } from '../components/KnowledgeGraph'
 import { DomainForm } from '../components/DomainForm'
 import { KnowledgeDetail } from '../components/KnowledgeDetail'
+import { shouldPlaySessionEntrance } from '../motion/motionState'
 
 export function HomePage() {
   const data = useKnowledgeData()
   const navigate = useNavigate()
   const [params, setParams] = useSearchParams()
   const [domainForm, setDomainForm] = useState(false)
+  const [playEntrance] = useState(() => shouldPlaySessionEntrance())
   const stats = data ? getStatistics(data) : null
   const selectedId = params.get('item')
   const graph = useMemo(() => data ? buildGlobalGraph(data.domains, data.items, data.links, { selectedId }) : { nodes: [], edges: [] }, [data, selectedId])
@@ -21,6 +23,7 @@ export function HomePage() {
   const recent = [...data.items].sort((a, b) => b.updatedAt.localeCompare(a.updatedAt)).slice(0, 4)
   return (
     <>
+      <div className={playEntrance ? 'home-entrance' : ''}>
       <section className="home-hero">
         <div className="home-identity">
           <p>你好，{data.profile?.name}</p>
@@ -44,6 +47,7 @@ export function HomePage() {
           </section>
         </>
       )}
+      </div>
       {domainForm && <DomainForm onClose={() => setDomainForm(false)} onSaved={(domain) => navigate(`/domain/${domain.id}`)} />}
       {selected && <KnowledgeDetail item={selected} domains={data.domains} items={data.items} supplements={data.supplements.filter((value) => value.knowledgeItemId === selected.id)} links={data.links} onClose={() => setParams({})} />}
     </>

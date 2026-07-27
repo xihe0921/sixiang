@@ -4,7 +4,7 @@ import { X } from 'lucide-react'
 import { knowledgeService } from '../services/knowledgeService'
 import type { Domain, KnowledgeItem } from '../types'
 
-export function KnowledgeForm({ domains, item, defaultDomainId, onClose }: { domains: Domain[]; item?: KnowledgeItem; defaultDomainId?: string; onClose: () => void }) {
+export function KnowledgeForm({ domains, item, defaultDomainId, onClose, onSaved }: { domains: Domain[]; item?: KnowledgeItem; defaultDomainId?: string; onClose: () => void; onSaved?: (item: KnowledgeItem) => void }) {
   const [domainId, setDomainId] = useState(item?.domainId ?? defaultDomainId ?? domains[0]?.id ?? '')
   const [title, setTitle] = useState(item?.title ?? '')
   const [explanation, setExplanation] = useState(item?.explanation ?? '')
@@ -16,7 +16,8 @@ export function KnowledgeForm({ domains, item, defaultDomainId, onClose }: { dom
   const submit = async (event: FormEvent) => {
     event.preventDefault()
     try {
-      await knowledgeService.saveItem({ domainId, title, explanation, understanding, example, source }, item?.id)
+      const saved = await knowledgeService.saveItem({ domainId, title, explanation, understanding, example, source }, item?.id)
+      onSaved?.(saved)
       onClose()
     } catch (reason) {
       setError(reason instanceof Error ? reason.message : '保存失败，原有数据没有被修改。')

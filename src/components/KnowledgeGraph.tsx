@@ -1,5 +1,7 @@
-import { Background, Controls, Handle, Position, ReactFlow, type Edge, type Node, type NodeProps } from '@xyflow/react'
-import { memo, useMemo } from 'react'
+import { Background, Controls, Handle, Position, ReactFlow, type Edge, type Node, type NodeProps, type ReactFlowInstance, type Viewport } from '@xyflow/react'
+import { memo, useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { prefersReducedMotion } from '../design/motion'
+import { buildFocusState } from '../motion/motionState'
 
 const Handles = () => <><Handle type="target" position={Position.Left} /><Handle type="source" position={Position.Right} /></>
 
@@ -18,29 +20,45 @@ const KnowledgeNode = memo(({ data, selected }: NodeProps) => {
   )
 })
 
-export function KnowledgeGraph({ nodes, edges, onNodeClick, onCanvasClick, selectedId, label }: {
+export function KnowledgeGraph({ nodes, edges, onNodeClick, onCanvasClick, selectedId, newNodeId, newEdgeId, locatePulse = false, label }: {
   nodes: Node[]
   edges: Edge[]
   onNodeClick?: (id: string, kind: 'domain' | 'knowledge', domainId?: string) => void
   onCanvasClick?: () => void
   selectedId?: string | null
+  newNodeId?: string | null
+  newEdgeId?: string | null
+  locatePulse?: boolean
   label: string
 }) {
-  const connected = useMemo(() => {
-    if (!selectedId) return new Set<string>()
-    const result = new Set([selectedId])
-    edges.forEach((edge) => {
-      if (edge.source === selectedId) result.add(edge.target)
-      if (edge.target === selectedId) result.add(edge.source)
-    })
-    return result
-  }, [edges, selectedId])
-  const styledNodes = useMemo(() => nodes.map((node) => ({ ...node, selected: node.id === selectedId, className: selectedId && !connected.has(node.id) && !node.id.startsWith('domain:') ? 'graph-dimmed' : node.className })), [nodes, selectedId, connected])
-  const styledEdges = useMemo(() => edges.map((edge) => ({ ...edge, className: `${edge.className ?? ''} ${selectedId && edge.source !== selectedId && edge.target !== selectedId ? 'edge-dimmed' : ''}`.trim() })), [edges, selectedId])
+  const [instance, setInstance] = useState<ReactFlowInstance | null>(null)
+  const previousViewport = useRef<Viewport | null>(null)
+  const focus = useMemo(() => selectedId ? buildFocusState(selectedId, nodes.map((node) => node.id), edges) : null, [edges, nodes, selectedId])
+  const styledNodes = useMemo(() => nodes.map((node) => {
+    const level = focus?.get(node.id)
+    return { ...node, selected: node.id === selectedId, className: [node.className, level ? `focus-${level}` : '', node.id === newNodeId ? 'node-entering' : '', node.id === selectedId && locatePulse ? 'node-located' : ''].filter(Boolean).join(' ') }
+  }), [nodes, selectedId, focus, newNodeId, locatePulse])
+  const styledEdges = useMemo(() => edges.map((edge) => {
+    const connected = selectedId && (edge.source === selectedId || edge.target === selectedId)
+    return { ...edge, className: [edge.className, selectedId ? (connected ? 'edge-focused' : 'edge-dimmed') : '', edge.id === newEdgeId ? 'edge-entering' : ''].filter(Boolean).join(' ') }
+  }), [edges, selectedId, newEdgeId])
+  useEffect(() => {
+    if (!instance) return
+    if (!selectedId) {
+      if (previousViewport.current) void instance.setViewport(previousViewport.current, { duration: prefersReducedMotion() ? 0 : 220 })
+      previousViewport.current = null
+      return
+    }
+    if (!previousViewport.current) previousViewport.current = instance.getViewport()
+    const node = instance.getNode(selectedId)
+    if (node) void instance.setCenter(node.position.x + (node.measured?.width ?? 120) / 2 + 220, node.position.y + (node.measured?.height ?? 40) / 2, { zoom: Math.max(instance.getZoom(), .85), duration: prefersReducedMotion() ? 0 : 280 })
+  }, [instance, selectedId])
+  const selectNode = useCallback((_: React.MouseEvent, node: Node) => onNodeClick?.(node.id, node.type === 'domain' ? 'domain' : 'knowledge', String(node.data.domainId ?? '')), [onNodeClick])
   if (!nodes.length) return <div className="graph-empty">知识图会在你添加内容后出现。</div>
   return (
-    <div className="graph-canvas" aria-label={label}>
-      <ReactFlow nodes={styledNodes} edges={styledEdges} nodeTypes={{ domain: DomainNode, knowledge: KnowledgeNode }} fitView fitViewOptions={{ padding: .22 }} minZoom={0.35} maxZoom={1.6} onPaneClick={onCanvasClick} onNodeClick={(_, node) => onNodeClick?.(node.id, node.type === 'domain' ? 'domain' : 'knowledge', String(node.data.domainId ?? ''))} proOptions={{ hideAttribution: true }}>
+    <div className={`graph-canvas ${selectedId ? 'is-focused' : ''}`} aria-label={label}>
+      <p className="sr-only" aria-live="polite">{selectedId ? `${String(nodes.find((node) => node.id === selectedId)?.data.label ?? '')}，${[...focus?.values() ?? []].filter((level) => level === 'first').length} 条直接关联` : ''}</p>
+      <ReactFlow nodes={styledNodes} edges={styledEdges} nodeTypes={{ domain: DomainNode, knowledge: KnowledgeNode }} fitView fitViewOptions={{ padding: .22 }} minZoom={0.35} maxZoom={1.6} onInit={setInstance} onPaneClick={onCanvasClick} onNodeClick={selectNode} proOptions={{ hideAttribution: true }}>
         <Background gap={42} size={1} color="#d6d2c8" />
         <Controls showInteractive={false} />
       </ReactFlow>
