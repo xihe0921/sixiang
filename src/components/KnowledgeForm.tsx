@@ -33,10 +33,10 @@ export function KnowledgeForm({ domains, item, defaultDomainId, onClose, onSaved
           <Dialog.Close className="icon-button dialog-close"><X /></Dialog.Close>
           <form onSubmit={submit} className="form-stack">
             <div className="two-columns">
-              <label>所属领域<select value={domainId} onChange={(event) => setDomainId(event.target.value)}>{domains.map((domain) => <option value={domain.id} key={domain.id}>{domain.name}</option>)}</select></label>
-              <label>知识点名称<input autoFocus value={title} onChange={(event) => setTitle(event.target.value)} maxLength={80} required /></label>
+              <label>所属领域 <b className="required-mark">*</b><select value={domainId} onChange={(event) => setDomainId(event.target.value)} required>{domains.map((domain) => <option value={domain.id} key={domain.id}>{domain.name}</option>)}</select></label>
+              <label>知识点名称 <b className="required-mark">*</b><input autoFocus value={title} onChange={(event) => setTitle(event.target.value)} maxLength={80} required /></label>
             </div>
-            <label>我的理解<textarea value={understanding} onChange={(event) => setUnderstanding(event.target.value)} maxLength={4000} rows={5} placeholder="写下你对它的理解" /></label>
+            <label>我的理解 <small>选填</small><textarea value={understanding} onChange={(event) => setUnderstanding(event.target.value)} maxLength={4000} rows={5} placeholder="写下你对它的理解" /></label>
             {!expanded && <button type="button" className="disclosure-button" onClick={() => setExpanded(true)}>继续补充</button>}
             {expanded && <div className="form-supplemental">
               <label>基本解释<textarea value={explanation} onChange={(event) => setExplanation(event.target.value)} maxLength={2000} rows={3} placeholder="简要解释" /></label>

@@ -45,19 +45,19 @@ export function KnowledgeDetail({ item, domains, items, supplements, links, onCl
           <Dialog.Overlay className="sheet-overlay" />
           <Dialog.Content className="detail-sheet" onInteractOutside={(event) => event.preventDefault()}>
             <div className="sheet-topline">
-              <span style={{ color: domain?.color }}>{domain?.icon} {domain?.name}</span>
+              <span style={{ color: domain?.color }}>{domain?.icon} {domain?.name}<b> · {item.title}</b></span>
               <div><button className="icon-button" onClick={() => setEdit(true)} aria-label="编辑知识"><Edit3 /></button><Dialog.Close className="icon-button" aria-label="关闭详情"><X /></Dialog.Close></div>
             </div>
             <Dialog.Title>{item.title}</Dialog.Title>
             <Dialog.Description className="sr-only">知识详情</Dialog.Description>
             <article className="reading-view detail-content-enter" key={item.id}>
-              <Section title="基本解释" value={item.explanation} />
               <Section title="我的理解" value={item.understanding} featured />
+              <Section title="基本解释" value={item.explanation} />
               <Section title="个人例子" value={item.example} />
               <section>
                 <h3>补充记录 <small>{supplements.length}</small></h3>
                 <div className="timeline">
-                  {[...supplements].sort((a, b) => b.createdAt.localeCompare(a.createdAt)).map((supplement) => <div className={supplement.id === newSupplementId ? 'supplement-entering' : ''} key={supplement.id}><time>{supplement.id === newSupplementId ? '刚刚' : new Date(supplement.createdAt).toLocaleDateString('zh-CN')}</time><p>{supplement.content}</p><button className="text-button danger" onClick={() => knowledgeService.deleteSupplement(supplement.id)}>删除</button></div>)}
+                  {[...supplements].sort((a, b) => b.createdAt.localeCompare(a.createdAt)).map((supplement) => <div className={supplement.id === newSupplementId ? 'supplement-entering' : ''} key={supplement.id}><time>{supplement.id === newSupplementId ? '刚刚' : new Date(supplement.createdAt).toLocaleDateString('zh-CN')}</time><p>{supplement.content}</p><ConfirmDelete title="删除这条补充？" description="只会删除这条补充记录，不会影响知识点。" onConfirm={() => knowledgeService.deleteSupplement(supplement.id)} trigger={<button className="text-button danger">删除</button>} /></div>)}
                   {!supplements.length && <p className="muted">暂无补充</p>}
                 </div>
                 <form className="inline-form" onSubmit={addSupplement}><textarea value={supplementText} onChange={(event) => setSupplementText(event.target.value)} placeholder="添加补充…" required /><button className="button secondary"><Plus />添加补充</button></form>
@@ -68,7 +68,7 @@ export function KnowledgeDetail({ item, domains, items, supplements, links, onCl
                   {relatedLinks.map((link) => {
                     const otherId = link.sourceId === item.id ? link.targetId : link.sourceId
                     const other = items.find((value) => value.id === otherId)
-                    return <div key={link.id}><button onClick={() => other && navigate(`/domain/${other.domainId}?item=${other.id}`)}><span>{link.type}</span>{other?.title}<ArrowRight /></button><button className="icon-button danger" onClick={() => knowledgeService.deleteLink(link.id)} aria-label="删除关联"><Trash2 /></button></div>
+                    return <div key={link.id}><button onClick={() => other && navigate(`/domain/${other.domainId}?item=${other.id}`)}><span>{link.type}</span>{other?.title}<ArrowRight /></button><ConfirmDelete title="删除这条关联？" description="只会解除两个知识点之间的关联，知识内容会保留。" onConfirm={() => knowledgeService.deleteLink(link.id)} trigger={<button className="icon-button danger" aria-label="删除关联"><Trash2 /></button>} /></div>
                   })}
                 </div>
                 <form className="relation-form" onSubmit={addRelation}>
@@ -90,7 +90,12 @@ export function KnowledgeDetail({ item, domains, items, supplements, links, onCl
 }
 
 function Section({ title, value, featured }: { title: string; value: string; featured?: boolean }) {
-  return <section className={featured ? 'featured-section' : ''}><h3>{title}</h3><p className={!value ? 'muted' : ''}>{value || '暂无内容'}</p></section>
+  if (!value) return <button className="empty-section-action" type="button">＋ 补一个{title.replace('个人', '')}</button>
+  return <section className={featured ? 'featured-section' : ''}><h3>{title}</h3><p>{value}</p></section>
+}
+
+function ConfirmDelete({ title, description, onConfirm, trigger }: { title: string; description: string; onConfirm: () => Promise<unknown>; trigger: React.ReactElement }) {
+  return <AlertDialog.Root><AlertDialog.Trigger asChild>{trigger}</AlertDialog.Trigger><AlertDialog.Portal><AlertDialog.Overlay className="dialog-overlay" /><AlertDialog.Content className="alert-content"><AlertDialog.Title>{title}</AlertDialog.Title><AlertDialog.Description>{description}</AlertDialog.Description><div className="form-actions"><AlertDialog.Cancel className="button ghost">取消</AlertDialog.Cancel><AlertDialog.Action className="button danger-fill" onClick={onConfirm}>确认删除</AlertDialog.Action></div></AlertDialog.Content></AlertDialog.Portal></AlertDialog.Root>
 }
 
 function DeleteItem({ item, onDeleted }: { item: KnowledgeItem; onDeleted: () => void }) {

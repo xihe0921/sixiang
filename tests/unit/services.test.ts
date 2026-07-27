@@ -4,6 +4,7 @@ import { Repository } from '../../src/db/repositories'
 import { KnowledgeService } from '../../src/services/knowledgeService'
 import { createBackup, parseBackup, restoreBackup } from '../../src/services/backupService'
 import { initializeProfile } from '../../src/db/seed'
+import { searchKnowledge } from '../../src/services/searchService'
 import type { UserProfile } from '../../src/types'
 
 const databases: SixiangDatabase[] = []
@@ -67,5 +68,14 @@ describe('知识服务', () => {
       supplements: [], links: [],
     })
     expect(() => parseBackup(raw)).toThrow('引用缺失')
+  })
+
+  it('标题命中时用个人理解作为摘要而不重复标题', () => {
+    const now = '2026-07-27T00:00:00.000Z'
+    const results = searchKnowledge('损失厌恶', [{
+      id: 'loss', domainId: 'economics', title: '损失厌恶', explanation: '人们对损失反应更强。',
+      understanding: '我会先区分真实损失和放弃已有投入的不甘。', example: '', source: '', order: 0, createdAt: now, updatedAt: now,
+    }], [{ id: 'economics', name: '行为经济学', description: '', color: '#3F7468', icon: '◇', order: 0, createdAt: now, updatedAt: now }])
+    expect(results[0]?.excerpt).toBe('我会先区分真实损失和放弃已有投入的不甘。')
   })
 })

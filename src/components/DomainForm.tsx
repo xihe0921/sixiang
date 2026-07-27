@@ -36,7 +36,8 @@ export function DomainForm({ domain, onClose, onSaved, onDeleted }: { domain?: D
           <Dialog.Description className="sr-only">{domain ? '修改领域信息' : '创建领域'}</Dialog.Description>
           <Dialog.Close className="icon-button dialog-close"><X /></Dialog.Close>
           <form onSubmit={submit} className="form-stack">
-            <label>领域名称<input autoFocus value={name} onChange={(event) => setName(event.target.value)} maxLength={30} placeholder="例如：行为经济学" /></label>
+            <div className="domain-preview" style={{ '--preview-color': color } as React.CSSProperties}><span>{icon}</span><strong>{name.trim() || '领域名称'}</strong></div>
+            <label>领域名称 <b className="required-mark">*</b><input autoFocus value={name} onChange={(event) => setName(event.target.value)} maxLength={30} placeholder="例如：行为经济学" required /></label>
             <label>一句话描述<textarea value={description} onChange={(event) => setDescription(event.target.value)} maxLength={160} rows={3} placeholder="这个领域帮助你理解什么？" /></label>
             <fieldset><legend>识别颜色</legend><div className="swatches">{colors.map((value) => <button type="button" aria-label={`选择颜色 ${value}`} className={color === value ? 'selected' : ''} style={{ background: value }} onClick={() => setColor(value)} key={value} />)}</div></fieldset>
             <fieldset><legend>领域符号</legend><div className="icon-options">{icons.map((value) => <button type="button" className={icon === value ? 'selected' : ''} onClick={() => setIcon(value)} key={value}>{value}</button>)}</div></fieldset>

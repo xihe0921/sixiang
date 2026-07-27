@@ -59,12 +59,13 @@ export function KnowledgeGraph({ nodes, edges, onNodeClick, onCanvasClick, selec
   }, [onNodeClick])
   if (!nodes.length) return <div className="graph-empty">知识图会在你添加内容后出现。</div>
   return (
-    <div className={`graph-canvas ${selectedId ? 'is-focused' : ''}`} aria-label={label}>
+    <div className={`graph-canvas ${selectedId ? 'is-focused' : ''}`} aria-label={label} style={{ '--graph-height': `${Math.min(680, Math.max(420, 400 + nodes.length * 18))}px` } as React.CSSProperties}>
       <p className="sr-only" aria-live="polite">{selectedId ? `${String(nodes.find((node) => node.id === selectedId)?.data.label ?? '')}，${[...focus?.values() ?? []].filter((level) => level === 'first').length} 条直接关联` : ''}</p>
-      <ReactFlow nodes={styledNodes} edges={styledEdges} nodeTypes={{ domain: DomainNode, knowledge: KnowledgeNode }} fitView fitViewOptions={{ padding: .22 }} minZoom={0.35} maxZoom={1.6} onInit={setInstance} onPaneClick={onCanvasClick} onNodeClick={selectNode} proOptions={{ hideAttribution: true }}>
+      <ReactFlow nodes={styledNodes} edges={styledEdges} nodeTypes={{ domain: DomainNode, knowledge: KnowledgeNode }} fitView fitViewOptions={{ padding: typeof window !== 'undefined' && window.innerWidth <= 560 ? .42 : .26 }} minZoom={0.25} maxZoom={1.6} onInit={setInstance} onPaneClick={onCanvasClick} onNodeClick={selectNode} proOptions={{ hideAttribution: true }}>
         <Background gap={42} size={1} color="#d6d2c8" />
         <Controls showInteractive={false} />
       </ReactFlow>
+      <div className="graph-legend" aria-label="图谱图例"><span><i className="solid" />相关</span><span><i className="dashed" />应用</span><span><i className="dotted" />前提 / 因果</span><span><b>◌</b>他域关联</span></div>
     </div>
   )
 }

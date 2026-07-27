@@ -1,5 +1,6 @@
 import * as Dialog from '@radix-ui/react-dialog'
-import { BookOpen, ChevronLeft, ChevronRight, Home, Menu, Plus, Search, Settings, X } from 'lucide-react'
+import * as DropdownMenu from '@radix-ui/react-dropdown-menu'
+import { BookOpen, ChevronDown, ChevronLeft, ChevronRight, Home, Menu, Plus, Search, Settings, X } from 'lucide-react'
 import { type ReactNode, useEffect, useRef, useState } from 'react'
 import { Link, NavLink, useLocation, useNavigate } from 'react-router-dom'
 import { useKnowledgeData } from '../hooks/useKnowledgeData'
@@ -13,6 +14,7 @@ export function AppShell({ children }: { children: ReactNode }) {
   const [createOpen, setCreateOpen] = useState(false)
   const [domainOpen, setDomainOpen] = useState(false)
   const [collapsed, setCollapsed] = useState(() => localStorage.getItem('sixiang-sidebar-collapsed') === 'true')
+  const sidebarRef = useRef<HTMLElement>(null)
   const data = useKnowledgeData()
   const location = useLocation()
   const navigate = useNavigate()
@@ -29,6 +31,24 @@ export function AppShell({ children }: { children: ReactNode }) {
   }, [])
 
   useEffect(() => setMobileOpen(false), [location.pathname])
+  useEffect(() => {
+    if (!mobileOpen) return
+    const drawer = sidebarRef.current
+    const focusable = () => [...(drawer?.querySelectorAll<HTMLElement>('a, button:not([disabled])') ?? [])]
+    focusable()[0]?.focus()
+    const handler = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') { setMobileOpen(false); return }
+      if (event.key !== 'Tab') return
+      const controls = focusable()
+      if (!controls.length) return
+      const first = controls[0]
+      const last = controls[controls.length - 1]
+      if (event.shiftKey && document.activeElement === first) { event.preventDefault(); last.focus() }
+      else if (!event.shiftKey && document.activeElement === last) { event.preventDefault(); first.focus() }
+    }
+    document.addEventListener('keydown', handler)
+    return () => document.removeEventListener('keydown', handler)
+  }, [mobileOpen])
   const toggleCollapsed = () => {
     const next = !collapsed
     setCollapsed(next)
@@ -37,7 +57,7 @@ export function AppShell({ children }: { children: ReactNode }) {
 
   return (
     <div className={`app-shell ${collapsed ? 'sidebar-collapsed' : ''}`}>
-      <aside className={`sidebar ${mobileOpen ? 'mobile-open' : ''}`}>
+      <aside ref={sidebarRef} className={`sidebar ${mobileOpen ? 'mobile-open' : ''}`} role={mobileOpen ? 'dialog' : undefined} aria-modal={mobileOpen || undefined} aria-label={mobileOpen ? '主导航' : undefined}>
         <div className="brand-row">
           <Link to="/" className="brand" aria-label="思享首页"><span className="brand-mark"><i /><i /></span><span>思享</span></Link>
           <button className="icon-button mobile-only" onClick={() => setMobileOpen(false)} aria-label="关闭导航"><X /></button>
@@ -51,18 +71,26 @@ export function AppShell({ children }: { children: ReactNode }) {
               <span className="domain-dot" style={{ background: domain.color }} /><span>{domain.name}</span>
             </NavLink>
           ))}
-          {!data?.domains.length && <p className="nav-empty">还没有领域</p>}
+          {!data?.domains.length && <button className="nav-empty-action" onClick={() => setDomainOpen(true)}><Plus />创建第一个领域</button>}
         </nav>
         <div className="sidebar-bottom">
           <NavLink to="/settings" aria-label="数据与设置" title="数据与设置"><Settings /><span>数据与设置</span></NavLink>
         </div>
       </aside>
+      {mobileOpen && <button className="drawer-scrim" aria-label="关闭导航" onClick={() => setMobileOpen(false)} />}
       <main className="main-column">
         <header className="topbar">
           <button className="icon-button mobile-only" onClick={() => setMobileOpen(true)} aria-label="打开导航"><Menu /></button>
           <button className="search-trigger" onClick={() => setSearchOpen(true)}><Search />搜索知识 <kbd>Ctrl K</kbd></button>
           <button className="button secondary topbar-domain-button" onClick={() => setDomainOpen(true)}><Plus />新建领域</button>
-          <button className="button primary" onClick={() => setCreateOpen(true)} disabled={!data?.domains.length}><Plus />新建知识</button>
+          <span className="topbar-create-desktop"><button className="button primary" onClick={() => setCreateOpen(true)} disabled={!data?.domains.length} title={!data?.domains.length ? '先创建领域，就能记录知识' : undefined}><Plus />新建知识</button>{!data?.domains.length && <small>先创建领域，就能记录知识</small>}</span>
+          <DropdownMenu.Root>
+            <DropdownMenu.Trigger className="button primary topbar-create-mobile" aria-label="新建"><Plus /><span>新建</span><ChevronDown /></DropdownMenu.Trigger>
+            <DropdownMenu.Portal><DropdownMenu.Content className="create-menu" align="end">
+              <DropdownMenu.Item disabled={!data?.domains.length} onSelect={() => setCreateOpen(true)}>新建知识 {!data?.domains.length && <small>请先创建领域</small>}</DropdownMenu.Item>
+              <DropdownMenu.Item onSelect={() => setDomainOpen(true)}>新建领域</DropdownMenu.Item>
+            </DropdownMenu.Content></DropdownMenu.Portal>
+          </DropdownMenu.Root>
         </header>
         <div className="page-frame">{children}</div>
       </main>
@@ -79,6 +107,7 @@ function SearchOverlay({ onClose, data }: { onClose: () => void; data: NonNullab
   const input = useRef<HTMLInputElement>(null)
   const navigate = useNavigate()
   const results = searchKnowledge(query, data.items, data.domains)
+  const recent = [...data.items].sort((a, b) => b.updatedAt.localeCompare(a.updatedAt)).slice(0, 5)
   useEffect(() => input.current?.focus(), [])
   useEffect(() => setActiveIndex(0), [query])
   const openResult = (index: number) => {
@@ -100,12 +129,13 @@ function SearchOverlay({ onClose, data }: { onClose: () => void; data: NonNullab
           <Dialog.Description className="sr-only">输入关键词，在全部领域中查找知识点。</Dialog.Description>
           <div className="search-input"><Search /><input ref={input} value={query} onChange={(event) => setQuery(event.target.value)} placeholder="搜索知识…" /><Dialog.Close className="icon-button" aria-label="关闭"><X /></Dialog.Close></div>
           <div className="search-results">
-            {!query && <div className="search-hint">输入关键词</div>}
+            {!query && <div className="search-recent"><h2>最近更新</h2>{recent.map((item) => <button key={item.id} onClick={() => { navigate(`/domain/${item.domainId}?item=${item.id}`); onClose() }}><span>{item.title}</span><small>{data.domains.find((domain) => domain.id === item.domainId)?.name}</small></button>)}</div>}
             {query && !results.length && <div className="search-hint"><BookOpen />没有找到“{query}”<small>试试更短的关键词</small></div>}
             {results.map((result, index) => <button className={index === activeIndex ? 'active' : ''} aria-selected={index === activeIndex} key={result.item.id} onMouseEnter={() => setActiveIndex(index)} onClick={() => openResult(index)}>
               <span>{result.item.title}<small>{result.domain?.name}</small></span><em>{result.excerpt}</em>
             </button>)}
           </div>
+          <footer className="search-keys"><span>↑↓ 选择</span><span>Enter 打开</span><span>Esc 关闭</span></footer>
         </Dialog.Content>
       </Dialog.Portal>
     </Dialog.Root>

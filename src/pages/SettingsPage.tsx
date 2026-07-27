@@ -1,5 +1,5 @@
 import * as AlertDialog from '@radix-ui/react-alert-dialog'
-import { Database, Download, RefreshCcw, Upload } from 'lucide-react'
+import { Database, Download, HardDrive, RefreshCcw, Upload } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
 import { db } from '../db/database'
 import { loadDemoData } from '../db/seed'
@@ -37,18 +37,17 @@ export function SettingsPage() {
   return (
     <div className="settings-page">
       <header className="page-title"><h1>数据与备份</h1><p>数据仅保存在当前浏览器，请定期导出备份。</p></header>
-      {(message || error) && <p role="alert" className={error ? 'form-error settings-alert' : 'success-message'}>{error || message}</p>}
       <section className="settings-section">
-        <div className="settings-heading"><div><h2>本地保存</h2></div></div>
+        <div className="settings-heading"><HardDrive /><div><h2>本地保存</h2><p>查看当前设备上的保存状态与数据安全。</p></div></div>
         <dl className="status-grid">
           <div><dt>知识点</dt><dd>{data.items.length}</dd></div>
-          <div><dt>防止浏览器自动清理</dt><dd>{storage.persisted === null ? '未检测' : storage.persisted ? '已开启' : '未开启'}</dd></div>
-          <div><dt>上次备份</dt><dd>{data.profile?.lastBackupAt ? new Date(data.profile.lastBackupAt).toLocaleString('zh-CN') : '从未备份'}</dd></div>
+          <div><dt>浏览器可能在空间不足时清理数据</dt><dd>{storage.persisted === null ? '正在检测' : storage.persisted ? '已保护' : '未保护'}</dd></div>
+          <div className={!data.profile?.lastBackupAt ? 'backup-warning' : ''}><dt>上次备份</dt><dd>{data.profile?.lastBackupAt ? new Date(data.profile.lastBackupAt).toLocaleString('zh-CN') : '从未备份'}</dd>{!data.profile?.lastBackupAt && <button className="text-button" onClick={exportData}>立即备份</button>}</div>
         </dl>
         {!storage.persisted && <button className="button secondary" onClick={async () => { const persisted = await requestPersistentStorage(); setStorage((value) => ({ ...value, persisted })); setMessage(persisted ? '已加强本地保存。' : '浏览器暂未开启此功能，请定期备份。') }}><Database />加强本地保存</button>}
       </section>
       <section className="settings-section backup-grid">
-        <div><div className="settings-heading"><Download /><div><h2>导出备份</h2><p>保存全部领域、知识和关联。更换设备或清除浏览器数据前，请先导出。</p></div></div><button className="button primary" onClick={exportData}>导出备份</button></div>
+        <div><div className="settings-heading"><Download /><div><h2>导出备份</h2><p>保存全部领域、知识和关联。更换设备或清除浏览器数据前，请先导出。</p></div></div><button className="button primary" onClick={exportData}>导出备份</button>{(message || error) && <p role="alert" className={error ? 'form-error section-feedback' : 'success-message section-feedback'}>{error || message}</p>}</div>
         <div><div className="settings-heading"><Upload /><div><h2>恢复备份</h2><p>确认后将替换当前数据。</p></div></div><input ref={fileInput} className="sr-only" type="file" accept="application/json,.json" onChange={(event) => chooseBackup(event.target.files?.[0])} /><button className="button secondary" onClick={() => fileInput.current?.click()}>选择备份文件</button></div>
       </section>
       {pending && <section className="restore-summary"><h2>确认恢复这个备份？</h2><p>包含 {pending.domains.length} 个领域、{pending.knowledgeItems.length} 个知识点、{pending.supplements.length} 条补充和 {pending.links.length} 条关联。</p><strong>恢复将替换当前浏览器中的全部知识数据。</strong><div className="form-actions"><button className="button ghost" onClick={() => setPending(null)}>取消</button><button className="button primary" onClick={restore}>确认恢复</button></div></section>}
