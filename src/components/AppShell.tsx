@@ -61,7 +61,7 @@ export function AppShell({ children }: { children: ReactNode }) {
     <div className={`app-shell ${collapsed ? 'sidebar-collapsed' : ''}`}>
       <aside ref={sidebarRef} className={`sidebar ${mobileOpen ? 'mobile-open' : ''}`} role={mobileOpen ? 'dialog' : undefined} aria-modal={mobileOpen || undefined} aria-label={mobileOpen ? '主导航' : undefined}>
         <div className="brand-row">
-          <Link to="/" className="brand" aria-label="思享首页"><span className="brand-mark"><i /><i /></span><span>思享</span></Link>
+          <Link to="/" className="brand" aria-label="思享首页"><span className="brand-logo-frame"><img className="brand-logo" src="/sixiang-logo.png" alt="思享" /></span></Link>
           <button className="icon-button mobile-only" onClick={() => setMobileOpen(false)} aria-label="关闭导航"><X /></button>
           <button className="icon-button collapse-button" onClick={toggleCollapsed} aria-label={collapsed ? '展开导航' : '折叠导航'} title={collapsed ? '展开导航' : '折叠导航'}>{collapsed ? <ChevronRight /> : <ChevronLeft />}</button>
         </div>

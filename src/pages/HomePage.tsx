@@ -20,7 +20,6 @@ export function HomePage() {
   const graph = useMemo(() => data ? buildGlobalGraph(data.domains, data.items, data.links, { selectedId }) : { nodes: [], edges: [] }, [data, selectedId])
   if (!data) return <div className="page-loading">正在整理知识图…</div>
   const selected = data.items.find((item) => item.id === selectedId)
-  const recent = [...data.items].sort((a, b) => b.updatedAt.localeCompare(a.updatedAt)).slice(0, 4)
   return (
     <>
       <div className={playEntrance ? 'home-entrance' : ''}>
@@ -36,10 +35,6 @@ export function HomePage() {
           <section className="global-graph-section">
             <div className="section-heading graph-heading"><h2>我的知识世界</h2><span>点击知识点查看 · 拖动空白处平移</span></div>
             <KnowledgeGraph {...graph} label="全局知识图" selectedId={selectedId} onNodeClick={(id, kind, domainId) => kind === 'domain' ? navigate(`/domain/${domainId ?? id.replace('domain:', '')}`) : setParams({ item: id })} onCanvasClick={() => setParams({})} />
-          </section>
-          <section>
-            <div className="section-heading"><h2>最近生长</h2></div>
-            <div className="recent-growth">{recent.map((item) => { const domain = data.domains.find((value) => value.id === item.domainId); return domain ? <button key={item.id} onClick={() => setParams({ item: item.id })}><span>{item.title}</span><small><i className="domain-dot" style={{ background: domain.color }} />{domain.name} · {new Date(item.updatedAt).toLocaleDateString('zh-CN')}</small></button> : null })}</div>
           </section>
         </>
       )}

@@ -13,7 +13,7 @@ export const GraphControls = memo(function GraphControls({ center }: { center: G
     void setCenter(center.x, center.y, { zoom: Math.max(0.72, getZoom()), duration })
   }, [center.x, center.y, duration, getZoom, setCenter])
   return (
-    <Panel position="bottom-left" className="graph-controls" aria-label="图谱控制器">
+    <Panel position="top-right" className="graph-controls" aria-label="图谱控制器">
       <button type="button" onClick={() => { void zoomIn({ duration }) }} aria-label="放大图谱" title="放大图谱"><ZoomIn /></button>
       <button type="button" onClick={() => { void zoomOut({ duration }) }} aria-label="缩小图谱" title="缩小图谱"><ZoomOut /></button>
       <button type="button" onClick={fit} aria-label="适应画布" title="适应画布"><Maximize2 /></button>

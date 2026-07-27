@@ -33,7 +33,10 @@ test('创建领域和知识点并打开详情', async ({ page }) => {
   await page.getByRole('button', { name: /继续/ }).click()
   await page.getByRole('button', { name: /从空白开始/ }).click()
   await page.getByRole('button', { name: /创建领域/ }).click()
+  await expect(page.locator('.swatches button')).toHaveCount(10)
+  await expect(page.getByText('领域符号', { exact: true })).not.toBeVisible()
   await page.getByLabel('领域名称').fill('社会学')
+  await expect(page.locator('.domain-preview').getByRole('img', { name: '社会学领域图标' })).toBeVisible()
   await page.getByRole('button', { name: '保存领域' }).click()
   await page.locator('.domain-empty').getByRole('button', { name: '新建知识' }).click()
   await page.getByLabel('知识点名称').fill('习惯')
@@ -103,18 +106,31 @@ test('编辑式知识花园支持折叠导航、双图谱和阅读密度', async
   await page.getByRole('button', { name: /继续/ }).click()
   await page.getByRole('button', { name: /载入可编辑示例/ }).click()
   await expect(page.getByRole('heading', { name: '我的知识世界' })).toBeVisible()
-  await expect(page.getByRole('heading', { name: '最近生长' })).toBeVisible()
+  await expect(page.getByRole('img', { name: '思享' })).toBeVisible()
+  await expect(page.getByRole('heading', { name: '最近生长' })).not.toBeVisible()
   await page.getByRole('button', { name: '折叠导航' }).click()
   await expect.poll(() => page.evaluate(() => localStorage.getItem('sixiang-sidebar-collapsed'))).toBe('true')
   await page.reload()
   await expect(page.getByRole('button', { name: '展开导航' })).toBeVisible()
   await page.getByRole('link', { name: '行为经济学' }).click()
-  await expect(page.getByRole('button', { name: '舒展' })).toBeVisible()
-  await page.getByRole('button', { name: '紧凑' }).click()
-  await expect.poll(() => page.evaluate(() => localStorage.getItem('sixiang-knowledge-density'))).toBe('compact')
+  const domainIcon = page.getByRole('img', { name: '行为经济学领域图标' })
+  await expect(domainIcon).toBeVisible()
+  await expect.poll(() => domainIcon.evaluate((image) => image.getBoundingClientRect().width)).toBeLessThanOrEqual(72)
+  await expect(page.getByRole('button', { name: '紧凑' })).not.toBeVisible()
+  await expect(page.getByLabel('阅读密度')).not.toBeVisible()
   await page.getByRole('button', { name: '图谱视图' }).click()
   await expect(page.getByRole('button', { name: '放大图谱' })).toBeVisible()
   await expect(page.getByRole('button', { name: '回到领域中心' })).toBeVisible()
+  const controlsPosition = await page.locator('.graph-controls').evaluate((controls) => {
+    const controlsRect = controls.getBoundingClientRect()
+    const canvasRect = controls.closest('.graph-canvas')!.getBoundingClientRect()
+    return {
+      top: controlsRect.top - canvasRect.top,
+      right: canvasRect.right - controlsRect.right,
+    }
+  })
+  expect(controlsPosition.top).toBeLessThanOrEqual(24)
+  expect(controlsPosition.right).toBeLessThanOrEqual(24)
 })
 
 test('新建知识渐进展示补充字段', async ({ page }) => {

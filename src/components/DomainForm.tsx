@@ -4,16 +4,17 @@ import { useState, type FormEvent } from 'react'
 import { Trash2, X } from 'lucide-react'
 import { knowledgeService } from '../services/knowledgeService'
 import type { Domain } from '../types'
+import { getDomainVisual } from '../domain/domainVisual'
 
-const colors = ['#B85C48', '#3F7468', '#8A6B3D', '#5577A5', '#7A5B86', '#667052']
-const icons = ['◇', '◎', '✦', '△', '○', '□']
+const colors = ['#B85C48', '#3F7468', '#8A6B3D', '#5577A5', '#7A5B86', '#D9826C', '#69A995', '#D3A84F', '#82A9D6', '#A987BE']
 
 export function DomainForm({ domain, onClose, onSaved, onDeleted }: { domain?: Domain; onClose: () => void; onSaved?: (domain: Domain) => void; onDeleted?: () => void }) {
   const [name, setName] = useState(domain?.name ?? '')
   const [description, setDescription] = useState(domain?.description ?? '')
   const [color, setColor] = useState(domain?.color ?? colors[0])
-  const [icon, setIcon] = useState(domain?.icon ?? icons[0])
   const [error, setError] = useState('')
+  const icon = domain?.icon ?? '◇'
+  const visual = getDomainVisual({ name, description })
 
   const submit = async (event: FormEvent) => {
     event.preventDefault()
@@ -36,11 +37,10 @@ export function DomainForm({ domain, onClose, onSaved, onDeleted }: { domain?: D
           <Dialog.Description className="sr-only">{domain ? '修改领域信息' : '创建领域'}</Dialog.Description>
           <Dialog.Close className="icon-button dialog-close"><X /></Dialog.Close>
           <form onSubmit={submit} className="form-stack">
-            <div className="domain-preview" style={{ '--preview-color': color } as React.CSSProperties}><span>{icon}</span><strong>{name.trim() || '领域名称'}</strong></div>
+            <div className="domain-preview" style={{ '--preview-color': color } as React.CSSProperties}>{visual ? <img src={visual.src} alt={`${name.trim() || '领域'}领域图标`} /> : <span>{icon}</span>}<strong>{name.trim() || '领域名称'}</strong></div>
             <label>领域名称 <b className="required-mark">*</b><input autoFocus value={name} onChange={(event) => setName(event.target.value)} maxLength={30} placeholder="例如：行为经济学" required /></label>
             <label>一句话描述<textarea value={description} onChange={(event) => setDescription(event.target.value)} maxLength={160} rows={3} placeholder="这个领域帮助你理解什么？" /></label>
             <fieldset><legend>识别颜色</legend><div className="swatches">{colors.map((value) => <button type="button" aria-label={`选择颜色 ${value}`} className={color === value ? 'selected' : ''} style={{ background: value }} onClick={() => setColor(value)} key={value} />)}</div></fieldset>
-            <fieldset><legend>领域符号</legend><div className="icon-options">{icons.map((value) => <button type="button" className={icon === value ? 'selected' : ''} onClick={() => setIcon(value)} key={value}>{value}</button>)}</div></fieldset>
             {error && <p className="form-error" role="alert">{error}</p>}
             <div className={`form-actions ${domain ? 'form-actions-split' : ''}`}>
               {domain && <AlertDialog.Root>
